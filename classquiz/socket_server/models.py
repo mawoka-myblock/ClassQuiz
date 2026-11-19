@@ -14,7 +14,7 @@ class JoinGameData(BaseModel):
 
 
 class RejoinGameData(BaseModel):
-    old_sid: str
+    player_token: str
     game_pin: str
     username: str
 

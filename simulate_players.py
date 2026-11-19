@@ -17,7 +17,7 @@ def __main__():
     for i in range(NUMBER_OF_PLAYERS):
         arr_of_sio_instances.append(socketio.Client())
 
-    def joined_game(data):
+    def joined_game(data, player_token):
         print("JOINED!!!!")
 
     def time_sync(data):

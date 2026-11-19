@@ -81,6 +81,15 @@ SPDX-License-Identifier: MPL-2.0
 		socket.emit('echo_time_sync', data);
 	});
 
+	// Re-set the game-relevant state, so the player can join again with the form below
+	const resetToJoinForm = () => {
+		gameData = undefined;
+		gameMeta.started = false;
+		question_index = '';
+		question = undefined;
+		answer_results = undefined;
+	};
+
 	socket.on('connect', async () => {
 		console.log('Connected!');
 		const cookie_data = Cookies.get('joined_game');
@@ -88,10 +97,20 @@ SPDX-License-Identifier: MPL-2.0
 			return;
 		}
 		const data = JSON.parse(cookie_data);
+		if (game_pin && data.game_pin !== game_pin) {
+			// Stored session from another game - clean it up
+			Cookies.remove('joined_game');
+			return;
+		}
+		if (!data.player_token) {
+			// Stored session predates the token-based rejoin - it can't be used anymore
+			Cookies.remove('joined_game');
+			return;
+		}
 		socket.emit('rejoin_game', {
-			old_sid: data.sid,
 			username: data.username,
-			game_pin: data.game_pin
+			game_pin: data.game_pin,
+			player_token: data.player_token
 		});
 		const res = await fetch(`/api/v1/quiz/play/check_captcha/${game_pin}`);
 		const json = await res.json();
@@ -99,19 +118,40 @@ SPDX-License-Identifier: MPL-2.0
 	});
 
 	// Socket-events
-	socket.on('joined_game', (data: PlayGamePlayer) => {
+	socket.on('joined_game', (data: PlayGamePlayer, player_token: string) => {
 		gameData = data;
 		// eslint-disable-next-line no-undef
 		plausible('Joined Game', { props: { game_id: gameData?.game_id } });
-		Cookies.set('joined_game', JSON.stringify({ sid: socket.id, username, game_pin }), {
-			expires: 3600
+		Cookies.set('joined_game', JSON.stringify({ username, game_pin, player_token }), {
+			expires: new Date(Date.now() + 2 * 60 * 60 * 1000) // 2 hours, matching the server-side session
 		});
 	});
-	socket.on('rejoined_game', (data: PlayGamePlayer) => {
+	socket.on('rejoined_game', (data: PlayGamePlayer, player_token: string) => {
 		gameData = data;
 		if (data.started) {
 			gameMeta.started = true;
 		}
+		// Refresh the cookie with the token again - a stale sid from the old
+		// cookie would break every further rejoin after this one
+		const cookie_data = Cookies.get('joined_game');
+		if (cookie_data) {
+			const cookie = JSON.parse(cookie_data);
+			Cookies.set('joined_game', JSON.stringify({ ...cookie, player_token }), {
+				expires: new Date(Date.now() + 2 * 60 * 60 * 1000)
+			});
+		}
+	});
+
+	// The backend rejected the rejoin (e.g. the game expired or the browser
+	// data doesn't belong to this game), so give the join form back to the player
+	socket.on('rejoin_failed', () => {
+		Cookies.remove('joined_game');
+		resetToJoinForm();
+	});
+
+	// Late local (re-)joins after the game started are refused by the backend
+	socket.on('game_already_started', () => {
+		window.alert('The game has already started. You can no longer join!');
 	});
 
 	socket.on('game_not_found', () => {
@@ -149,6 +189,7 @@ SPDX-License-Identifier: MPL-2.0
 		preventReload = false;
 		game_pin = '';
 		username = '';
+		Cookies.remove('joined_game');
 		Cookies.set('kicked', 'value', { expires: 1 });
 		window.location.reload();
 	});
@@ -159,6 +200,12 @@ SPDX-License-Identifier: MPL-2.0
 
 	socket.on('solutions', (data: QuestionType) => {
 		solution = data;
+	});
+
+	// The backend answers with `error` when something invalid was sent (e.g. a
+	// broken game data), at least leave a trace in the console instead of nothing
+	socket.on('error', (e) => {
+		console.error('classquiz socket error', e);
 	});
 
 	let bg_color = $derived(gameData ? gameData.background_color : undefined);
