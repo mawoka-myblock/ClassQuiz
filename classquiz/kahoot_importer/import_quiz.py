@@ -87,6 +87,7 @@ async def import_quiz(quiz_id: str, user: User) -> Quiz | int:
                 answers=answers,
                 time=str(round(q.time / 1000)),
                 image=image,
+                score_multiplier=q.pointsMultiplier,
             ).model_dump()
         )
     cover = None

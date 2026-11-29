@@ -149,7 +149,7 @@ SPDX-License-Identifier: MPL-2.0
 <div class="h-screen w-screen">
 	{#if game_mode === 'normal'}
 		<div
-			class="flex flex-col justify-start"
+			class="flex flex-col justify-start relative"
 			class:mt-10={[QuizQuestionType.RANGE, QuizQuestionType.ORDER, QuizQuestionType.TEXT]}
 			style="height: {question.image ? '33.333333' : '16.666667'}%"
 		>
@@ -158,6 +158,13 @@ SPDX-License-Identifier: MPL-2.0
 			>
 				{@html question.question}
 			</h1>
+			{#if question.score_multiplier !== 1 && question.score_multiplier}
+				<div
+					class="flex rounded-full absolute right-8 top-2 bg-yellow-400 text-black text-2xl font-bold opacity-80 w-16 h-16 border-2 border-black"
+				>
+					<span class="m-auto">x{question.score_multiplier}</span>
+				</div>
+			{/if}
 			{#if question.image !== null && game_mode !== 'kahoot'}
 				<div class="max-h-full">
 					<MediaComponent
@@ -180,7 +187,7 @@ SPDX-License-Identifier: MPL-2.0
 				<div class="grid grid-rows-2 grid-flow-col auto-cols-auto gap-2 w-full p-4 h-full">
 					{#each question.answers as answer, i}
 						<button
-							class="rounded-lg h-full flex align-middle justify-center disabled:opacity-60 p-3 border-2 border-black"
+							class="rounded-lg h-full flex align-middle justify-center disabled:opacity-60 p-3 border-2 border-black shadow-2xl"
 							style="background-color: {answer.color ??
 								default_colors[i]}; color: {get_foreground_color(
 								answer.color ?? default_colors[i]

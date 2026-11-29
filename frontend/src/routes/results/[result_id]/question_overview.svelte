@@ -59,7 +59,14 @@ SPDX-License-Identifier: MPL-2.0
 <div class="w-full flex justify-center">
 	<div class="flex flex-col w-full gap-4">
 		{#each questions as question, i}
-			<div class="transition-all">
+			<div class="transition-all relative">
+				{#if question.score_multiplier !== 1 && question.score_multiplier}
+					<div
+						class="flex rounded-full absolute right-2 top-2 bg-yellow-400 text-black text-xs opacity-80 w-7 h-7 border border-black"
+					>
+						<span class="m-auto">x{question.score_multiplier}</span>
+					</div>
+				{/if}
 				<div
 					class="w-full bg-white/60 p-2 rounded-sm grid grid-cols-3 z-40 dark:bg-gray-700/80"
 				>

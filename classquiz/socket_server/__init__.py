@@ -411,6 +411,9 @@ async def submit_answer(sid: str, data: dict):
             int(float(game_data.questions[question_index].time)),
         )
         score = min(score, 1000)
+        multiplier = game_data.questions[question_index].score_multiplier
+        score = score * (multiplier if multiplier is not None else 1)  # include multiplier or set 1 if unavailable
+        score = round(score)
     await redis.hincrby(f"game_session:{session['game_pin']}:player_scores", session["username"], score)
     answer_data = AnswerData(
         username=session["username"],

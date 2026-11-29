@@ -50,7 +50,7 @@ SPDX-License-Identifier: MPL-2.0
 		{@html quiz_data.questions[selected_question].question}
 	</h1>
 	<!--			<span class='text-center py-2 text-lg'>{$t('admin_page.time_left')}: {timer_res}</span>-->
-	<div class="grid grid-cols-3 my-2">
+	<div class="grid grid-cols-3 my-2 relative">
 		<span></span>
 		<div class="m-auto">
 			<CircularTimer text={timer_res} progress={circular_progress} color="#ef4444" />
@@ -58,6 +58,13 @@ SPDX-License-Identifier: MPL-2.0
 		<p class="m-auto text-3xl">
 			{$t('admin_page.answers_submitted', { answer_count: answer_count })}
 		</p>
+		{#if quiz_data.questions[selected_question].score_multiplier !== 1 && quiz_data.questions[selected_question].score_multiplier}
+			<div
+				class="flex rounded-full absolute right-8 top-2 bg-yellow-400 text-black text-4xl font-bold opacity-80 w-24 h-24 border-2 border-black"
+			>
+				<span class="m-auto">x{quiz_data.questions[selected_question].score_multiplier}</span>
+			</div>
+		{/if}
 	</div>
 </div>
 {#if quiz_data.questions[selected_question].image !== null}

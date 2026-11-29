@@ -3,29 +3,30 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-
+import json
 import os
 import re
 import uuid
 from datetime import datetime
+from enum import Enum
 from typing import Optional, Self
-from classquiz.config import redis
-import json
 
 import ormar
 from ormar import ReferentialAction
 from pydantic import (
     BaseModel,
-    Json,
-    field_validator,
     ConfigDict,
+    Json,
     RootModel,
     ValidationInfo,
+    field_validator,
 )
-from enum import Enum
-from . import metadata, database
-from .quiztivity import QuizTivityPage
 from sqlalchemy import func
+
+from classquiz.config import redis
+
+from . import database, metadata
+from .quiztivity import QuizTivityPage
 
 
 class UserAuthTypes(Enum):
@@ -194,6 +195,7 @@ class QuizQuestion(BaseModel):
     answers: list[ABCDQuizAnswer] | RangeQuizAnswer | list[TextQuizAnswer] | list[VotingQuizAnswer] | str
     image: str | None = None
     hide_results: bool | None = False
+    score_multiplier: float | None = None
 
     @field_validator("answers")
     def answers_not_none_if_abcd_type(cls, v, info: ValidationInfo):
@@ -211,6 +213,18 @@ class QuizQuestion(BaseModel):
             raise ValueError("Answer must be from type SlideElement if type is SLIDE")
         if info.data["type"] == QuizQuestionType.CHECK and not isinstance(v[0], ABCDQuizAnswer):
             raise ValueError("Answers can't be none if type is CHECK")
+        return v
+
+    @field_validator("score_multiplier")
+    def none_if_score_multiplier_and_question_type_dont_match(cls, v, info: ValidationInfo):
+        if info.data["type"] not in [
+            QuizQuestionType.ABCD,
+            QuizQuestionType.RANGE,
+            QuizQuestionType.TEXT,
+            QuizQuestionType.ORDER,
+            QuizQuestionType.CHECK,
+        ]:
+            return None
         return v
 
 

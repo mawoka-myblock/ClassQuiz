@@ -275,6 +275,11 @@ SPDX-License-Identifier: MPL-2.0
 						/>
 					</svg>
 				</button>
+				{#if question.score_multiplier !== 1 && question.score_multiplier}
+				<div class="flex rounded-full absolute -top-3 -left-3 bg-yellow-400 text-black text-xs opacity-80 w-7 h-7 border border-black">
+					<span class="m-auto">x{question.score_multiplier}</span>
+				</div>
+				{/if}
 				<div
 					use:tippy={{
 						content: question.question === '' ? 'No title' : question.question

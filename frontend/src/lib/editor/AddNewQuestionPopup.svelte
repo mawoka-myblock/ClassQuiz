@@ -90,7 +90,8 @@ SPDX-License-Identifier: MPL-2.0
 			time: '20',
 			question: '',
 			image: undefined,
-			answers: question_types[index].answers
+			answers: question_types[index].answers,
+			score_multiplier: 1.0
 		};
 		questions = [...questions, { ...empty_question }];
 		selected_question = questions.length - 1;

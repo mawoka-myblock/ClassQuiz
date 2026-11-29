@@ -209,31 +209,47 @@ SPDX-License-Identifier: MPL-2.0
 						/>
 					{/await}
 				{/if}
-				<div class="flex justify-center pt-10 w-full">
-					<div>
-						<svg
-							class="w-8 h-8 inline-block"
-							fill="none"
-							stroke="currentColor"
-							viewBox="0 0 24 24"
-							xmlns="http://www.w3.org/2000/svg"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+				<div class="flex flex-row w-2/3 mx-auto">
+					<div class="flex justify-center pt-10 w-full">
+						<div>
+							<svg
+								class="w-8 h-8 inline-block"
+								fill="none"
+								stroke="currentColor"
+								viewBox="0 0 24 24"
+								xmlns="http://www.w3.org/2000/svg"
+							>
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+								/>
+							</svg>
+							<input
+								type="number"
+								max="999"
+								min="1"
+								class="w-20 bg-transparent rounded-lg text-lg border-2 border-gray-500 p-1 outline-hidden focus:shadow-2xl"
+								bind:value={data.questions[selected_question].time}
 							/>
-						</svg>
-						<input
-							type="number"
-							max="999"
-							min="1"
-							class="w-20 bg-transparent rounded-lg text-lg border-2 border-gray-500 p-1 outline-hidden focus:shadow-2xl"
-							bind:value={data.questions[selected_question].time}
-						/>
-						<p class="inline-block">s</p>
+							<p class="inline-block">s</p>
+						</div>
 					</div>
+					{#if [QuizQuestionType.ABCD, QuizQuestionType.RANGE, QuizQuestionType.TEXT, QuizQuestionType.ORDER, QuizQuestionType.CHECK].includes(data.questions[selected_question].type ?? QuizQuestionType.ABCD)}
+						<div class="flex justify-center pt-10 w-full">
+							<p class="my-auto mr-2">Multiplier</p>
+							<input
+								type="number"
+								max="5"
+								min="0.1"
+								step="0.1"
+								class="w-20 bg-transparent rounded-lg text-lg border-2 border-gray-500 p-1 outline-hidden focus:shadow-2xl"
+								bind:value={data.questions[selected_question].score_multiplier}
+							/>
+							<p class="inline-block"></p>
+						</div>
+					{/if}
 				</div>
 				<div class="flex justify-center py-5">
 					<p>{type_to_name[String(data.questions[selected_question].type)]}</p>
