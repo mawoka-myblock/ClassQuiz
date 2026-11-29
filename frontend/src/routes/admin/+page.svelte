@@ -23,6 +23,8 @@ SPDX-License-Identifier: MPL-2.0
 
 	navbarVisible.visible = false;
 
+
+
 	const { t } = getLocalization();
 
 	// let gameData = {
@@ -107,6 +109,7 @@ SPDX-License-Identifier: MPL-2.0
 	let dataexport_download_a = $state();
 	let warnToLeave = true;
 	let export_token: string|undefined = $state(undefined);
+	let wakelock: undefined | WakeLockSentinel = $state();
 
 	const socket_game_controls: SocketGameControls = new SocketGameControls(socket);
 	let game_state: GameState = $state(new GameState(game_token));
@@ -120,7 +123,10 @@ SPDX-License-Identifier: MPL-2.0
 		const json = await res.json();
 		game_mode = json.game_mode;
 	};
-	onMount(() => {
+	onMount(async () => {
+		try {
+			wakelock = await navigator.wakeLock.request();
+		} catch (_) {}
 		if (auto_connect) {
 			connect();
 		}
@@ -141,6 +147,9 @@ SPDX-License-Identifier: MPL-2.0
 	socket.on('player_joined', (int_data: Player) => {
 		game_state.players = [...game_state.players, int_data];
 	});
+	socket.on('player_left', (data: { username: string }) => {
+		game_state.players = game_state.players.filter((p) => p.username !== data.username);
+	});
 	socket.on('already_registered_as_admin', () => {
 		// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 		// @ts-ignore
@@ -155,15 +164,6 @@ SPDX-License-Identifier: MPL-2.0
 		game_state.control_visible = data.visible;
 	});
 
-	/*	socket.on('question_results', (int_data) => {
-        try {
-            int_data = JSON.parse(int_data);
-        } catch (e) {
-            console.error('Failed to parse question results');
-            return;
-        }
-        question_results = int_data;
-    });*/
 	socket.on('export_token', (int_data: string) => {
 		warnToLeave = false;
 		export_token = int_data;
@@ -249,7 +249,7 @@ SPDX-License-Identifier: MPL-2.0
 		: `unset`}; background-color: {bg_color ? bg_color : 'transparent'}"
 	class:text-black={bg_color}
 >
-	{#if JSON.stringify(game_state.final_results) !== JSON.stringify([null])}
+	{#if show_final_results}
 		{#if game_state.control_visible}
 			<div class="w-screen flex justify-center mt-16">
 				<div class="w-fit">

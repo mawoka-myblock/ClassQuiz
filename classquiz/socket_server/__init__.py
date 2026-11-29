@@ -146,29 +146,49 @@ async def rejoin_game(sid: str, data: dict):
         (game_data.to_player_data(), player_token),
         room=sid,
     )
-    # Replay the current game state, so rejoining players don't get stuck on the
-    # waiting screen in the middle of a running game.
+
     if game_data.finished:
         await sio.emit(
             "final_results",
             await generate_final_results(game_data, d.game_pin),
             room=sid,
         )
-    elif (
-        game_data.current_question >= 0
-        and game_data.questions[game_data.current_question].type != QuizQuestionType.SLIDE
-    ):
-        if game_data.question_show:
-            # A question is currently being answered - re-send it
+    elif game_data.current_question >= 0:
+        replayed_results = await generate_final_results(game_data, d.game_pin)
+        for i in range(game_data.current_question):
+            if str(i) in replayed_results:
+                await sio.emit("score_sync", replayed_results[str(i)], room=sid)
+        current_type = game_data.questions[game_data.current_question].type
+        # Players never receive slide payloads (`set_question_number` only emits
+        # the index to the admin), so there is nothing to replay - they keep
+        # their last screen during slides.
+        if current_type == QuizQuestionType.SLIDE:
+            pass
+        elif game_data.question_show:
+            question_payload = build_question_payload(game_data, game_data.current_question)
+            time_q_started = await redis.get(f"game:{d.game_pin}:current_time")
+            if time_q_started is not None:
+                elapsed_ms = (datetime.now() - datetime.fromisoformat(time_q_started)).total_seconds() * 1000
+                total_ms = float(game_data.questions[game_data.current_question].time) * 1000
+                question_payload["time_left"] = max(0, round((total_ms - elapsed_ms) / 1000))
             await sio.emit(
                 "set_question_number",
-                build_question_payload(game_data, game_data.current_question),
+                question_payload,
                 room=sid,
             )
         else:
-            # Results of the last question are (about to be) shown - replay them
-            answer_data_list = await AnswerDataList.get_redis_or_empty(d.game_pin, game_data.current_question)
+            answer_data_list = await AnswerDataList.get_redis_or_empty(d.game_pin, str(game_data.current_question))
             await sio.emit("question_results", answer_data_list.model_dump(), room=sid)
+
+    if not game_data.finished:
+        # Tell the player when the host is already gone, so they know why
+        # nothing is happening and get the option to leave
+        try:
+            game_session = await GameSession.get_from_redis(d.game_pin)
+        except Exception:
+            game_session = None
+        if game_session is not None and not sio.manager.is_connected(game_session.admin, namespace="/"):
+            await sio.emit("admin_disconnected", room=sid)
 
 
 @sio.event
@@ -262,8 +282,16 @@ async def register_as_admin(sid: str, data: dict):
     game_pin = d.game_pin
     game_id = d.game_id
     if await redis.get(f"game_session:{game_pin}") is not None:
-        await sio.emit("already_registered_as_admin", room=sid)
-        return
+        # An admin is already registered. Take over the registration only when
+        # the previous admin's connection is gone (e.g. the page was refreshed),
+        # otherwise two admins could control the same game.
+        try:
+            old_admin_sid = (await GameSession.get_from_redis(game_pin)).admin
+        except Exception:
+            old_admin_sid = None
+        if old_admin_sid is not None and sio.manager.is_connected(old_admin_sid, namespace="/"):
+            await sio.emit("already_registered_as_admin", room=sid)
+            return
     await GameSession(admin=sid, game_id=game_id, answers=[]).save(game_pin)
     game_data = await PlayGame.get_from_redis(game_pin)
     await sio.emit(
@@ -275,6 +303,9 @@ async def register_as_admin(sid: str, data: dict):
     await save_session(sid, sio, session)
     await sio.enter_room(sid, game_pin)
     await sio.enter_room(sid, f"admin:{d.game_pin}")
+    # Let players know that someone is controlling the game again,
+    # so "host left" hints can be removed
+    await sio.emit("admin_reconnected", room=game_pin)
 
 
 @sio.event
@@ -352,8 +383,7 @@ async def submit_answer(sid: str, data: dict):
             abs(diff) - latency,
             int(float(game_data.questions[question_index].time)),
         )
-        if score > 1000:
-            score = 1000
+        score = min(score, 1000)
     await redis.hincrby(f"game_session:{session['game_pin']}:player_scores", session["username"], score)
     answer_data = AnswerData(
         username=session["username"],
@@ -498,6 +528,53 @@ async def save_quiz(sid: str):
         return
     await save_quiz_to_storage(session["game_pin"])
     await sio.emit("results_saved_successfully")
+
+
+@sio.event
+async def leave_game(sid: str):
+    try:
+        session = await get_session(sid, sio)
+    except Exception:
+        return
+    if session.get("admin"):
+        return
+    game_pin = session.get("game_pin")
+    username = session.get("username")
+    if not game_pin or not username:
+        return
+    await redis.delete(
+        f"game_session:{game_pin}:players:{username}",
+        f"game_session:{game_pin}:players:{username}:token",
+    )
+    await redis.srem(
+        f"game_session:{game_pin}:players",
+        GamePlayer(username=username, sid=session.get("sid_custom")).model_dump_json(),
+    )
+    await sio.leave_room(sid, game_pin)
+    await sio.emit("player_left", {"username": username}, room=f"admin:{game_pin}")
+
+
+@sio.event
+async def disconnect(sid: str, _reason: str):
+    try:
+        session = await get_session(sid, sio)
+    except Exception:
+        return
+    if not session.get("admin") or session.get("remote"):
+        return
+    game_pin = session.get("game_pin")
+    if not game_pin:
+        return
+    try:
+        game_data = await PlayGame.get_from_redis(game_pin)
+        game_session = await GameSession.get_from_redis(game_pin)
+    except Exception:
+        return
+    # Only the currently registered admin counts - a stale connection of a
+    # replaced admin must not send bogus notifications
+    if game_data.finished or game_session.admin != sid:
+        return
+    await sio.emit("admin_disconnected", room=game_pin)
 
 
 @sio.event

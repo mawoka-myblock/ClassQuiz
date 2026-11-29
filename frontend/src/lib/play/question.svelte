@@ -24,13 +24,16 @@ SPDX-License-Identifier: MPL-2.0
 		game_mode: any;
 		question_index: string | number;
 		solution: any;
+		/** Remaining answer time in seconds when the question was replayed to a (re-)joined player */
+		time_left?: number;
 	}
 
 	let {
 		question = $bindable(),
 		game_mode = $bindable(),
 		question_index,
-		solution
+		solution,
+		time_left
 	}: Props = $props();
 
 	if (question.type === undefined) {
@@ -39,11 +42,11 @@ SPDX-License-Identifier: MPL-2.0
 		question.type = QuizQuestionType[question.type];
 	}
 
-	let timer_res = $state(question.time);
+	let timer_res = $state(String(time_left ?? question.time));
 	let selected_answer: string = $state();
 
 	// Stop the timer if the question is answered
-	const timer = (time: string) => {
+	const timer = (time: string | number) => {
 		let seconds = Number(time);
 		let timer_interval = setInterval(() => {
 			if (timer_res === '0') {
@@ -60,7 +63,9 @@ SPDX-License-Identifier: MPL-2.0
 		timer_res = '0';
 	});
 
-	timer(question.time);
+	// Start at the remaining time for replayed questions, so the timer
+	// is in sync with what the server scores and the other players see
+	timer(String(time_left ?? question.time));
 
 	$effect(() => {
 		if (solution !== undefined) {

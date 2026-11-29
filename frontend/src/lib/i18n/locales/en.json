@@ -111,6 +111,8 @@
         "create": "Create",
         "import": "Import",
         "logout": "Log out",
+        "leave_game": "Leave game",
+        "stay": "Stay",
         "title": "Title",
         "url": "URL",
         "submit": "Submit",
@@ -288,6 +290,8 @@
         "nothing_here": "There is nothing here..."
     },
     "play_page": {
+        "host_left": "The host seems to have left the game. The game continues as soon as they return.",
+        "leave_confirm": "Really leave the game?",
         "end_sentence": "That's it! This was the quiz.",
         "1st_place": "1st Place",
         "2nd_place": "2nd Place",

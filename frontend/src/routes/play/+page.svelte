@@ -20,8 +20,10 @@ SPDX-License-Identifier: MPL-2.0
 	import { navbarVisible } from '$lib/stores.svelte.ts';
 	import ShowEndScreen from '$lib/play/admin/final_results.svelte';
 	import KahootResults from '$lib/play/results_kahoot.svelte';
+	import GrayButton from '$lib/components/buttons/gray.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import Cookies from 'js-cookie';
+	import { onMount } from 'svelte';
 	const { t } = getLocalization();
 
 	interface Props {
@@ -61,12 +63,20 @@ SPDX-License-Identifier: MPL-2.0
 
 	let question: QuestionType | undefined = $state();
 
+	let wakelock: undefined | WakeLockSentinel = $state();
+
 	let preventReload = true;
 
 	// Functions
 	function restart() {
 		unique = {};
 	}
+
+	onMount(async () => {
+		try {
+			wakelock = await navigator.wakeLock.request();
+		} catch (_) {}
+	});
 
 	const confirmUnload = (event: Event) => {
 		if (preventReload) {
@@ -88,9 +98,11 @@ SPDX-License-Identifier: MPL-2.0
 		question_index = '';
 		question = undefined;
 		answer_results = undefined;
+		host_available = true;
+		confirming_leave = false;
 	};
 
-	socket.on('connect', async () => {
+	socket.on('connect', () => {
 		console.log('Connected!');
 		const cookie_data = Cookies.get('joined_game');
 		if (!cookie_data) {
@@ -107,19 +119,23 @@ SPDX-License-Identifier: MPL-2.0
 			Cookies.remove('joined_game');
 			return;
 		}
+		// Restore the player identity - the join form isn't rendered on rejoin,
+		// so username would otherwise stay empty and every score lookup
+		// (which is keyed by username) would fail
+		username = data.username;
 		socket.emit('rejoin_game', {
 			username: data.username,
 			game_pin: data.game_pin,
 			player_token: data.player_token
 		});
-		const res = await fetch(`/api/v1/quiz/play/check_captcha/${game_pin}`);
-		const json = await res.json();
-		game_mode = json.game_mode;
 	});
 
 	// Socket-events
 	socket.on('joined_game', (data: PlayGamePlayer, player_token: string) => {
 		gameData = data;
+		if (data.game_mode) {
+			game_mode = data.game_mode;
+		}
 		// eslint-disable-next-line no-undef
 		plausible('Joined Game', { props: { game_id: gameData?.game_id } });
 		Cookies.set('joined_game', JSON.stringify({ username, game_pin, player_token }), {
@@ -128,6 +144,9 @@ SPDX-License-Identifier: MPL-2.0
 	});
 	socket.on('rejoined_game', (data: PlayGamePlayer, player_token: string) => {
 		gameData = data;
+		if (data.game_mode) {
+			game_mode = data.game_mode;
+		}
 		if (data.started) {
 			gameMeta.started = true;
 		}
@@ -168,6 +187,7 @@ SPDX-License-Identifier: MPL-2.0
 		restart();
 		question = data.question;
 		question_index = data.question_index;
+		time_left = data.time_left;
 		answer_results = undefined;
 	});
 
@@ -178,6 +198,17 @@ SPDX-License-Identifier: MPL-2.0
 	socket.on('question_results', (data: AnswerReturnData[]) => {
 		restart();
 		answer_results = data;
+	});
+
+	// Results of questions that happened before a (re-)join. Only used to keep
+	// the running score total correct - they must not touch the screen.
+	socket.on('score_sync', (data: AnswerReturnData[]) => {
+		if (!Array.isArray(data)) {
+			return;
+		}
+		for (const result of data) {
+			scores[result.username] = (scores[result.username] ?? 0) + (result.score ?? 0);
+		}
 	});
 
 	socket.on('username_already_exists', () => {
@@ -195,7 +226,18 @@ SPDX-License-Identifier: MPL-2.0
 	});
 	socket.on('final_results', (data) => {
 		final_results = data;
+		// Rebuild the scores from the authoritative server data. The client-side
+		// accumulation misses everything answered before a (re-)join, and the
+		// end screen would otherwise show wrong (or no) results after one.
+		const rebuilt: Record<string, number> = {};
+		for (const answers of Object.values(data)) {
+			for (const answer of answers as AnswerReturnData[]) {
+				rebuilt[answer.username] = (rebuilt[answer.username] ?? 0) + (answer.score ?? 0);
+			}
+		}
+		scores = rebuilt;
 		Cookies.remove('joined_game');
+		wakelock?.release()
 	});
 
 	socket.on('solutions', (data: QuestionType) => {
@@ -207,6 +249,29 @@ SPDX-License-Identifier: MPL-2.0
 	socket.on('error', (e) => {
 		console.error('classquiz socket error', e);
 	});
+
+	// The host's connection is gone. The game state stays intact (it might just
+	// be a refresh) and the game continues when the host is back - until then,
+	// a banner explains the situation and offers the way out.
+	let host_available = $state(true);
+	let confirming_leave = $state(false);
+
+	socket.on('admin_disconnected', () => {
+		host_available = false;
+	});
+	socket.on('admin_reconnected', () => {
+		host_available = true;
+		confirming_leave = false;
+	});
+
+	let time_left = $state<number | undefined>();
+
+	// Leave the game voluntarily and get back to the join form
+	const leave_game = () => {
+		socket.emit('leave_game');
+		Cookies.remove('joined_game');
+		resetToJoinForm();
+	};
 
 	let bg_color = $derived(gameData ? gameData.background_color : undefined);
 
@@ -236,7 +301,13 @@ SPDX-License-Identifier: MPL-2.0
 		{:else if gameMeta.started && gameData !== undefined && question_index !== '' && answer_results === undefined}
 			{#key unique}
 				<div class="text-black dark:text-black">
-					<Question bind:game_mode bind:question {question_index} {solution} />
+					<Question
+						bind:game_mode
+						bind:question
+						{question_index}
+						{time_left}
+						{solution}
+					/>
 				</div>
 			{/key}
 		{:else if gameMeta.started && answer_results !== undefined}
@@ -254,4 +325,24 @@ SPDX-License-Identifier: MPL-2.0
 			{/if}
 		{/if}
 	</div>
+	{#if gameData !== undefined && !host_available && JSON.stringify(final_results) === JSON.stringify([null])}
+		<!-- Only shown while the host is unreachable: explains the situation and
+			offers the way out. The confirm step prevents accidental leaves. -->
+		<div class="fixed bottom-0 left-0 right-0 z-50 bg-black/80 text-white p-3">
+			<p class="text-center mb-2">{$t('play_page.host_left')}</p>
+			{#if !confirming_leave}
+				<div class="flex justify-center">
+					<GrayButton onclick={() => (confirming_leave = true)}
+						>{$t('words.leave_game')}</GrayButton
+					>
+				</div>
+			{:else}
+				<div class="flex justify-center items-center gap-3">
+					<span>{$t('play_page.leave_confirm')}</span>
+					<GrayButton onclick={leave_game}>{$t('words.leave_game')}</GrayButton>
+					<GrayButton onclick={() => (confirming_leave = false)}>{$t('words.stay')}</GrayButton>
+				</div>
+			{/if}
+		</div>
+	{/if}
 </div>
