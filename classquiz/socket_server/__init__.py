@@ -320,12 +320,12 @@ async def submit_answer(sid: str, data: dict):
     )
     answer_count = await set_answer(game_pin=session["game_pin"], q_index=question_index, data=answer_data)
     player_count = await redis.scard(f"game_session:{session['game_pin']}:players")
-    await sio.emit("player_answer", {})
+    await sio.emit("player_answer", {}, room=f"admin:{session['game_pin']}")
     if answer_count == player_count:
         game_data = await PlayGame.get_from_redis(session["game_pin"])
         game_data.question_show = False
         await game_data.save(session["game_pin"])
-        await sio.emit("everyone_answered", {})
+        await sio.emit("everyone_answered", {}, room=session["game_pin"])
 
 
 @sio.event
@@ -450,7 +450,7 @@ async def save_quiz(sid: str):
     if not session["admin"]:
         return
     await save_quiz_to_storage(session["game_pin"])
-    await sio.emit("results_saved_successfully")
+    await sio.emit("results_saved_successfully", room=sid)
 
 
 @sio.event
@@ -459,4 +459,4 @@ async def connect(sid: str, _environ, _auth):
     print("Connection opened with handler")
     sio_session = {"session_id": session_id}
     await sio.save_session(sid, sio_session)
-    await sio.emit("session_id", ConnectSessionIdEvent(session_id=session_id).model_dump(mode="json"))
+    await sio.emit("session_id", ConnectSessionIdEvent(session_id=session_id).model_dump(mode="json"), room=sid)
