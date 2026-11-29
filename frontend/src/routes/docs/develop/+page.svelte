@@ -125,7 +125,7 @@ SPDX-License-Identifier: MPL-2.0
 			</ul>
 			<p>
 				You'll have to set up the storage. For developing, I'd recommend using the local
-				file system. to do that, set the following 2 environment-varialbes:
+				file system. to do that, set the following 2 environment-variables:
 			</p>
 			<ul>
 				<li><code>STORAGE_PATH=/tmp/storage</code></li>

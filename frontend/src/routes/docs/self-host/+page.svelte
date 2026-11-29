@@ -148,7 +148,7 @@ SPDX-License-Identifier: MPL-2.0
 	<p>
 		A login using a custom OpenID provider is also possible. For that, adjust the settings in
 		the docker-compose.yml and configure the following scopes: "openid email profile". The
-		follwoing redirect-url should be used:
+		following redirect-url should be used:
 	</p>
 	<pre><code>https://[BASE_URL]/api/v1/users/oauth/custom/auth</code></pre>
 	You'll also need to tell the frontend by editing the<code>frontend/Dockerfile</code>. Add the
