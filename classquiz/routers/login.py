@@ -203,7 +203,7 @@ async def step_1_endpoint(session_id: str, data: StepInput, request: Request, re
             raise HTTPException(status_code=401)
     elif data.auth_type == StartLoginResponseTypes.TOTP:
         if step_id == 1 and user.require_password:
-            print("TOTP Cant be step 1")
+            print("TOTP can't be step 1")
             raise HTTPException(401)
         totp = pyotp.TOTP(user.totp_secret)
         if totp.verify(data.data):

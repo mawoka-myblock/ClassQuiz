@@ -9,7 +9,7 @@ For the development-setup, please check out the
 docs: [https://classquiz.de/docs/develop](https://classquiz.de/docs/develop)
 
 ## Coding guidelines
-- _Try_ to use type hints (python) and TypeScript everwhere possible (for python `foo() -> dict` is better than nothing)
+- _Try_ to use type hints (python) and TypeScript everywhere possible (for python `foo() -> dict` is better than nothing)
 
 ### Frontend
 - Follow the existing coding style

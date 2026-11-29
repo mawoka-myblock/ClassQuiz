@@ -22,18 +22,18 @@ export const getLocalization = () => {
 	return getContext<I18nContext>(CONTEXT_KEY);
 };
 
-export const initLocalizationContext = (start_lanugage: string): { i18n: I18nService } => {
+export const initLocalizationContext = (start_language: string): { i18n: I18nService } => {
 	// Initialize our services
 	const i18n = new I18nService();
-	const tranlator = new I18NextTranslationService(i18n);
+	const translator = new I18NextTranslationService(i18n);
 	let locale: any;
-	if (start_lanugage) {
-		locale = start_lanugage;
+	if (start_language) {
+		locale = start_language;
 	}
-	tranlator.locale.set(locale);
+	translator.locale.set(locale);
 	// skipcq: JS-0357
 	setLocalization({
-		t: tranlator.translate,
+		t: translator.translate,
 		currentLanguage: locale
 	});
 

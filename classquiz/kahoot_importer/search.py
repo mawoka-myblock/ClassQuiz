@@ -27,7 +27,7 @@ async def search(
     """
 
     :param inventory_item_id: I don't know
-    :param search_cluster: Doesn't seeem to matter
+    :param search_cluster: Doesn't seem to matter
     :param cursor: The position in the result-list (page)
     :param query: The search query
     :param limit: Less or equals 100
