@@ -289,8 +289,8 @@ class QuizInput(BaseModel):
 
             raise ValueError("; ".join(errors))
 
-        if self.default_language not in translation_langs:
-            raise ValueError(f"Default language '{self.default_language}' is not present in translations")
+        if self.default_language in translation_langs:
+            raise ValueError(f"Default language '{self.default_language}' is present in translations")
         # verify that all translated questions have the same amount of questions
         original_question_count = len(self.questions)
 
@@ -372,6 +372,9 @@ class PlayGame(BaseModel):
     user_id: uuid.UUID
     title: str
     questions: list[QuizQuestion]
+    translations: dict[str, list[QuizQuestion]] | None
+    meta_translations: dict[str, QuizMetaTranslation] | None = None
+    default_language: str | None
     game_id: uuid.UUID
     game_pin: str
     started: bool = False

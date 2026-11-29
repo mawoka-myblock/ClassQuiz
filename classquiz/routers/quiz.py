@@ -125,6 +125,9 @@ async def start_quiz(
         background_color=quiz.background_color,
         custom_field=custom_field,
         background_image=quiz.background_image,
+        meta_translations=quiz.meta_translations,
+        default_language=quiz.default_language,
+        translations=quiz.translations,
     )
     code = None
     if cqcs_enabled:

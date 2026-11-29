@@ -10,7 +10,10 @@ SPDX-License-Identifier: MPL-2.0
 	import Spinner from '$lib/Spinner.svelte';
 	import { createTippy } from 'svelte-tippy';
 	import { get_quiz_language, QUIZ_LANGUAGES } from '$lib/editor/quiz-languages';
-	import { remove_language, seed_language } from '$lib/editor/translations';
+	import {
+		remove_language as remove_language_data,
+		seed_language
+	} from '$lib/editor/translations';
 
 	const { t } = getLocalization();
 
@@ -34,6 +37,7 @@ SPDX-License-Identifier: MPL-2.0
 		data.background_color = custom_bg_color ? data.background_color : undefined;
 	});
 
+	let selected_default_language = $state(data.default_language ?? '');
 	let selected_add_language = $state('');
 
 	const translated_languages = $derived(Object.keys(data.translations ?? {}));
@@ -43,24 +47,41 @@ SPDX-License-Identifier: MPL-2.0
 			return;
 		}
 		seed_language(data, selected_add_language);
-		if (data.default_language === undefined) {
-			data.default_language = selected_add_language;
-		}
 		selected_add_language = '';
 	};
 
-	const remove_language_click = (language_code: string) => {
-		if (translated_languages.length === 1) {
-			// removing the last language disables translations entirely
-			if (!confirm($t('editor.translations_disable_warning'))) {
+	const change_default_language = () => {
+		const code = selected_default_language;
+		if (code === '') {
+			// disabling translations entirely
+			if (
+				translated_languages.length > 0 &&
+				!confirm($t('editor.translations_disable_warning'))
+			) {
+				selected_default_language = data.default_language ?? '';
 				return;
 			}
 			data.default_language = undefined;
 			data.translations = undefined;
 			data.meta_translations = undefined;
+			selected_add_language = '';
 			return;
 		}
-		remove_language(data, language_code);
+		// The base content is the default language's content, so a language that
+		// currently has a translation entry cannot become the default without
+		// dropping that entry.
+		if (data.translations != null && data.translations[code] !== undefined) {
+			if (!confirm($t('editor.default_language_conflict'))) {
+				selected_default_language = data.default_language ?? '';
+				return;
+			}
+			remove_language(data, code);
+		}
+		data.default_language = code;
+	};
+
+	const remove_language = (language_code: string) => {
+		remove_language_data(data, language_code);
 	};
 
 	const language_label = (code: string): string => {
@@ -253,64 +274,54 @@ SPDX-License-Identifier: MPL-2.0
 					<p class="text-xs text-gray-600 dark:text-gray-300">
 						{$t('editor.translations_hint')}
 					</p>
-					<div class="flex flex-wrap items-center justify-center gap-2">
-						{#each translated_languages as language_code}
-							{@const is_default = language_code === data.default_language}
-							{@const is_only_language = translated_languages.length === 1}
-							<span
-								class="flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-500 bg-gray-100 dark:bg-gray-500 dark:text-white text-sm"
-								class:border-2={is_default}
-							>
-								{language_label(language_code)}
-								{#if is_default}
-									<span class="text-xs opacity-75"
-										>({$t('editor.default_language_short')})</span
-									>
-								{/if}
-								{#if !is_default || is_only_language}
+					<div class="flex items-center justify-center gap-3">
+						<label
+							for="default-language"
+							class="font-semibold text-sm dark:text-white whitespace-nowrap"
+						>
+							{$t('editor.default_language')}:
+						</label>
+						<select
+							id="default-language"
+							bind:value={selected_default_language}
+							onchange={change_default_language}
+							class="p-1.5 rounded-lg border border-gray-500 bg-white dark:bg-gray-500 dark:text-white outline-hidden focus:shadow-2xl transition-all"
+						>
+							<option value="">{$t('editor.default_language_not_set')}</option>
+							{#each QUIZ_LANGUAGES as language}
+								<option value={language.code}>{language.name}</option>
+							{/each}
+						</select>
+					</div>
+					{#if data.default_language}
+						<div class="flex flex-wrap items-center justify-center gap-2">
+							{#each translated_languages as language_code}
+								<span
+									class="flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-500 bg-gray-100 dark:bg-gray-500 dark:text-white text-sm"
+								>
+									{language_label(language_code)}
 									<button
 										type="button"
-										onclick={() => remove_language_click(language_code)}
+										onclick={() => remove_language(language_code)}
 										class="font-bold hover:text-red-600 transition"
 										aria-label={$t('editor.remove_language')}
 									>
 										×
 									</button>
-								{/if}
-							</span>
-						{/each}
-						{#if additional_languages.length > 0}
-							<select
-								bind:value={selected_add_language}
-								onchange={add_language}
-								class="p-1.5 rounded-lg border border-gray-500 bg-white dark:bg-gray-500 dark:text-white text-sm outline-hidden focus:shadow-2xl transition-all"
-							>
-								<option value="" disabled>{$t('editor.add_language')}</option>
-								{#each additional_languages as language}
-									<option value={language.code}>{language.name}</option>
-								{/each}
-							</select>
-						{/if}
-					</div>
-					{#if translated_languages.length > 0}
-						<div class="flex items-center justify-center gap-3">
-							<label
-								for="default-language"
-								class="font-semibold text-sm dark:text-white whitespace-nowrap"
-							>
-								{$t('editor.default_language')}:
-							</label>
-							<select
-								id="default-language"
-								bind:value={data.default_language}
-								class="p-1.5 rounded-lg border border-gray-500 bg-white dark:bg-gray-500 dark:text-white outline-hidden focus:shadow-2xl transition-all"
-							>
-								{#each translated_languages as language_code}
-									<option value={language_code}
-										>{language_label(language_code)}</option
-									>
-								{/each}
-							</select>
+								</span>
+							{/each}
+							{#if additional_languages.length > 0}
+								<select
+									bind:value={selected_add_language}
+									onchange={add_language}
+									class="p-1.5 rounded-lg border border-gray-500 bg-white dark:bg-gray-500 dark:text-white text-sm outline-hidden focus:shadow-2xl transition-all"
+								>
+									<option value="" disabled>{$t('editor.add_language')}</option>
+									{#each additional_languages as language}
+										<option value={language.code}>{language.name}</option>
+									{/each}
+								</select>
+							{/if}
 						</div>
 						<p class="text-xs text-gray-600 dark:text-gray-300">
 							{$t('editor.translations_copy_hint')}

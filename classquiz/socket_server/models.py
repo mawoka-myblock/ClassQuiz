@@ -2,7 +2,8 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-from pydantic import BaseModel, field_validator, ValidationInfo
+from pydantic import BaseModel, ValidationInfo, field_validator
+
 from classquiz.db.models import QuizQuestion, QuizQuestionType, VotingQuizAnswer
 
 
@@ -57,7 +58,7 @@ class SubmitAnswerDataOrderType(BaseModel):
 class SubmitAnswerData(BaseModel):
     question_index: int
     answer: str | int
-    complex_answer: list[SubmitAnswerDataOrderType] | None = None
+    complex_answer: list[SubmitAnswerDataOrderType] | None | str = None
 
 
 class KickPlayerInput(BaseModel):

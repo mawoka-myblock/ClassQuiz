@@ -39,6 +39,7 @@ export interface PlayGame extends Omit<QuizData, 'likes' | 'dislikes' | 'plays' 
 export interface SetQuestionNumber {
 	question_index: number;
 	question: ReturnQuestion;
+	question_translations?: { [lng: string]: ReturnQuestion };
 	time_left?: number; // only on rejoin
 }
 
@@ -60,6 +61,8 @@ export interface PlayGamePlayer {
 	background_image?: string;
 	custom_field?: string;
 	question_show: boolean;
+	meta_translations?: { [lng: string]: { title: string; description: string } };
+	default_language?: string;
 }
 export enum QuizQuestionType {
 	ABCD = 'ABCD', // eslint-disable-line no-unused-vars

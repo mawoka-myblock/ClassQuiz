@@ -5,7 +5,10 @@
 import type { EditorData, Question } from '$lib/quiz_types';
 
 export function seed_language(data: EditorData, language: string): void {
-	if (!data.translations || !data.meta_translations) {
+	if (language === data.default_language) {
+		return; // the base content IS the default language - it has no translation entry
+	}
+	if (data.translations == null || data.meta_translations == null) {
 		data.translations = {};
 		data.meta_translations = {};
 	}
@@ -14,10 +17,10 @@ export function seed_language(data: EditorData, language: string): void {
 }
 
 export function remove_language(data: EditorData, language: string): void {
-	if (data.translations !== undefined) {
+	if (data.translations != null) {
 		delete data.translations[language];
 	}
-	if (data.meta_translations !== undefined) {
+	if (data.meta_translations != null) {
 		delete data.meta_translations[language];
 	}
 }
@@ -76,6 +79,15 @@ export function question_needs_translation(
 export function sync_translations(data: EditorData): void {
 	if (!data.default_language || !data.translations || !data.meta_translations) {
 		return;
+	}
+	// The base quiz IS the default language's content - a translation entry for
+	// it must not exist (the backend rejects it). This also cleans up data
+	// saved before that rule existed.
+	if (data.translations[data.default_language] !== undefined) {
+		delete data.translations[data.default_language];
+	}
+	if (data.meta_translations[data.default_language] !== undefined) {
+		delete data.meta_translations[data.default_language];
 	}
 	for (const variants of Object.values(data.translations)) {
 		while (variants.length > data.questions.length) {

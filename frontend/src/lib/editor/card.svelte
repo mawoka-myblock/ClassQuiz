@@ -54,7 +54,7 @@ SPDX-License-Identifier: MPL-2.0
 	const editing_variant = $derived(
 		editing_language !== '' &&
 			editing_language !== data.default_language &&
-			data.translations !== undefined
+			data.translations != null
 			? data.translations[editing_language]
 			: undefined
 	);
@@ -154,7 +154,7 @@ SPDX-License-Identifier: MPL-2.0
 				></span>
 			</div>
 			<div class="flex w-full">
-				{#if data.translations !== undefined && Object.keys(data.translations).length > 0}
+				{#if data.translations != null && Object.keys(data.translations).length > 0}
 					<select
 						use:tippy={{ content: $t('editor.not_translated') }}
 						bind:value={editing_language}
@@ -165,13 +165,15 @@ SPDX-License-Identifier: MPL-2.0
 						class:dark:bg-gray-600={!untranslated_current}
 						aria-label={$t('editor.edit_language')}
 					>
+						<option value={data.default_language}>
+							{get_quiz_language(data.default_language)?.name ??
+								data.default_language}
+							({$t('editor.default_language_short')})
+						</option>
 						{#each Object.keys(data.translations) as language_code}
-							<option value={language_code}>
-								{get_quiz_language(language_code)?.name ?? language_code}
-								{#if language_code === data.default_language}
-									({$t('editor.default_language_short')})
-								{/if}
-							</option>
+							<option value={language_code}
+								>{get_quiz_language(language_code)?.name ?? language_code}</option
+							>
 						{/each}
 					</select>
 				{/if}

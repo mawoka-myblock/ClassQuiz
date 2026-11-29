@@ -237,6 +237,8 @@
         "translations_hint": "Offer this quiz in multiple languages. Players choose their language when joining.",
         "default_language": "Default language",
         "default_language_short": "default",
+        "default_language_not_set": "Not set",
+        "default_language_conflict": "This language currently has translation content. Setting it as the default language will remove that content. Continue?",
         "add_language": "Add language…",
         "remove_language": "Remove language",
         "translations_disable_warning": "Disabling translations removes all existing translations. Continue?",

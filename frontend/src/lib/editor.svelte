@@ -36,14 +36,14 @@ SPDX-License-Identifier: MPL-2.0
 		const variant_active =
 			editing_language !== '' &&
 			editing_language !== data.default_language &&
-			data.translations !== undefined &&
+			data.translations != null &&
 			data.translations[editing_language] !== undefined;
 		if (variant_active) {
 			editing_data = { ...data, questions: data.translations![editing_language] };
 		} else {
 			editing_data = data;
 		}
-		if (data.translations !== undefined && !(editing_language in data.translations)) {
+		if (data.translations != null && !(editing_language in data.translations)) {
 			editing_language = data.default_language ?? '';
 		}
 	});

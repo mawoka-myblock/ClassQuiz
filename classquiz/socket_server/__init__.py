@@ -8,40 +8,37 @@ import hashlib
 import json
 import os
 import random
+from datetime import datetime
 
 import socketio
 from cryptography.fernet import Fernet
+from pydantic import BaseModel, ValidationError
 
 from classquiz.config import redis, settings
 from classquiz.db.models import (
+    AnswerData,
+    AnswerDataList,
+    GamePlayer,
+    GameSession,
     PlayGame,
     QuizQuestionType,
-    GameSession,
-    GamePlayer,
-    VotingQuizAnswer,
-    AnswerDataList,
-    AnswerData,
 )
-from pydantic import BaseModel, ValidationError
-from datetime import datetime
-
+from classquiz.socket_server.export_helpers import save_quiz_to_storage
 from classquiz.socket_server.helpers import (
     check_answer,
     check_captcha,
     has_already_answered,
 )
-from .models import (
-    RejoinGameData,
-    JoinGameData,
-    ReturnQuestion,
-    SubmitAnswerData,
-    RegisterAsAdminData,
-    KickPlayerInput,
-    ConnectSessionIdEvent,
-)
-
-from classquiz.socket_server.export_helpers import save_quiz_to_storage
 from classquiz.socket_server.session import get_session, save_session
+
+from .models import (
+    ConnectSessionIdEvent,
+    JoinGameData,
+    KickPlayerInput,
+    RegisterAsAdminData,
+    RejoinGameData,
+    SubmitAnswerData,
+)
 
 sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins=[])
 settings = settings()
@@ -82,19 +79,27 @@ async def set_answer(game_pin: str, q_index: int, data: AnswerData) -> int:
 
 
 def build_question_payload(game_data: PlayGame, question_number: int) -> dict:
-    question_number = int(question_number)
-    temp_return = game_data.model_dump(include={"questions"})["questions"][question_number]
-    if game_data.questions[question_number].type == QuizQuestionType.VOTING:
-        for i in range(len(temp_return["answers"])):
-            temp_return["answers"][i] = VotingQuizAnswer(**temp_return["answers"][i])
-    temp_return["type"] = game_data.questions[question_number].type
-    if temp_return["type"] == QuizQuestionType.ORDER:
-        random.shuffle(
-            temp_return["answers"]
-        )  # This shuffle may not shuffle the same way for every player, but seems a fair compromise for now
+    question = game_data.questions[int(question_number)]
+    order_q_order = []
+    if question.type == QuizQuestionType.ORDER:
+        question = question.model_copy(deep=True)
+        order_q_order = random.sample(
+            range(len(question.answers)),
+            k=len(question.answers),
+        )
+        question.answers = [question.answers[i] for i in order_q_order]
+    translations: dict[str, dict] = {}
+    if game_data.translations is not None:
+        for lng, qs in game_data.translations.items():
+            tls = qs[question_number]
+            if question.type == QuizQuestionType.ORDER:
+                tls.answers = [tls.answers[i] for i in order_q_order]
+            translations[lng] = tls.model_dump(mode="json")
+
     return {
         "question_index": question_number,
-        "question": ReturnQuestion(**temp_return).model_dump(mode="json"),
+        "question": question.model_dump(mode="json"),
+        "question_translations": translations if len(translations) != 0 else None,
     }
 
 
@@ -611,4 +616,8 @@ async def connect(sid: str, _environ, _auth):
     print("Connection opened with handler")
     sio_session = {"session_id": session_id}
     await sio.save_session(sid, sio_session)
-    await sio.emit("session_id", ConnectSessionIdEvent(session_id=session_id).model_dump(mode="json"), room=sid)
+    await sio.emit(
+        "session_id",
+        ConnectSessionIdEvent(session_id=session_id).model_dump(mode="json"),
+        room=sid,
+    )

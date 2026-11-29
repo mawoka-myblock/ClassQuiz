@@ -18,6 +18,8 @@ SPDX-License-Identifier: MPL-2.0
 		game_mode: any;
 		timer_res: any;
 		circular_progress: any;
+		selected_language?: string
+		translations?: {[lng: string]: ReturnQuestion}
 	}
 
 	let {
@@ -25,7 +27,9 @@ SPDX-License-Identifier: MPL-2.0
 		selected_answer = $bindable(),
 		game_mode,
 		timer_res,
-		circular_progress
+		circular_progress,
+		selected_language,
+		translations
 	}: Props = $props();
 	let _selected_answers = $state([false, false, false, false]);
 
@@ -75,7 +79,7 @@ SPDX-License-Identifier: MPL-2.0
 				{#if game_mode === 'kahoot'}
 					<img class="h-2/3 inline-block m-auto" alt="Icon" src={kahoot_icons[i]} />
 				{:else}
-					<p class="m-auto">{answer.answer}</p>
+					<p class="m-auto">{translations?.[selected_language ?? "unknown"]?.answers[i].answer ?? answer.answer}</p>
 				{/if}
 			</button>
 		{/each}

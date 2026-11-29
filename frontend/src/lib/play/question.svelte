@@ -26,6 +26,8 @@ SPDX-License-Identifier: MPL-2.0
 		solution: any;
 		/** Remaining answer time in seconds when the question was replayed to a (re-)joined player */
 		time_left?: number;
+		selected_language?: string;
+		translations?: { [lng: string]: ReturnQuestion };
 	}
 
 	let {
@@ -33,7 +35,9 @@ SPDX-License-Identifier: MPL-2.0
 		game_mode = $bindable(),
 		question_index,
 		solution,
-		time_left
+		time_left,
+		selected_language,
+		translations
 	}: Props = $props();
 
 	if (question.type === undefined) {
@@ -41,6 +45,9 @@ SPDX-License-Identifier: MPL-2.0
 	} else {
 		question.type = QuizQuestionType[question.type];
 	}
+
+	$inspect(selected_language);
+	$inspect(translations);
 
 	let timer_res = $state(String(time_left ?? question.time));
 	let selected_answer: string = $state();
@@ -76,6 +83,14 @@ SPDX-License-Identifier: MPL-2.0
 		socket.emit('submit_answer', {
 			question_index: question_index,
 			answer: answer
+		});
+	};
+	const select_answer_text = (answer: string) => {
+		selected_answer = answer;
+		socket.emit('submit_answer', {
+			question_index: question_index,
+			answer: answer,
+			complex_answer: selected_language
 		});
 	};
 
@@ -156,7 +171,8 @@ SPDX-License-Identifier: MPL-2.0
 			<h1
 				class="lg:text-2xl text-lg text-center text-black dark:text-white mt-2 break-normal mb-2"
 			>
-				{@html question.question}
+				{@html translations?.[selected_language ?? 'unknown']?.question ??
+					question.question}
 			</h1>
 			{#if question.score_multiplier !== 1 && question.score_multiplier}
 				<div
@@ -202,7 +218,10 @@ SPDX-License-Identifier: MPL-2.0
 									src={kahoot_icons[i]}
 								/>
 							{:else}
-								<p class="m-auto">{answer.answer}</p>
+								<p class="m-auto">
+									{translations?.[selected_language ?? 'unknown']?.answers[i]
+										.answer ?? answer.answer}
+								</p>
 							{/if}
 						</button>
 					{/each}
@@ -259,7 +278,7 @@ SPDX-License-Identifier: MPL-2.0
 							type="button"
 							disabled={!text_input || text_input.length === 0}
 							onclick={() => {
-								selectAnswer(text_input);
+								select_answer_text(text_input)
 							}}
 						>
 							{$t('words.submit')}
@@ -308,7 +327,10 @@ SPDX-License-Identifier: MPL-2.0
 								/>
 							</svg>
 						</button>
-						<p class="w-full text-center p-2 text-2xl">{answer.answer}</p>
+						<p class="w-full text-center p-2 text-2xl">
+							{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+								answer.answer}
+						</p>
 
 						<button
 							onclick={() => {
@@ -359,6 +381,8 @@ SPDX-License-Identifier: MPL-2.0
 					{game_mode}
 					{timer_res}
 					{circular_progress}
+					{selected_language}
+					{translations}
 				/>
 				<div class="flex justify-center h-[5%]">
 					<div class="w-1/2">
