@@ -220,9 +220,7 @@ async def join_game(sid: str, data: dict):
         await sio.emit("username_already_exists", room=sid)
         return
 
-    # A stable token, which enables the player to rejoin the game later,
-    # even when the Socket.IO sid changed in the meantime. It is stored in
-    # the player's browser and much more reliable than the old sid-matching.
+    # Stable token for player
     player_token = os.urandom(16).hex()
 
     session = {
@@ -285,9 +283,7 @@ async def register_as_admin(sid: str, data: dict):
     game_pin = d.game_pin
     game_id = d.game_id
     if await redis.get(f"game_session:{game_pin}") is not None:
-        # An admin is already registered. Take over the registration only when
-        # the previous admin's connection is gone (e.g. the page was refreshed),
-        # otherwise two admins could control the same game.
+        # only when old admin disconnected
         try:
             old_admin_sid = (await GameSession.get_from_redis(game_pin)).admin
         except Exception:
@@ -332,8 +328,6 @@ async def register_as_admin(sid: str, data: dict):
     await save_session(sid, sio, session)
     await sio.enter_room(sid, game_pin)
     await sio.enter_room(sid, f"admin:{d.game_pin}")
-    # Let players know that someone is controlling the game again,
-    # so "host left" hints can be removed
     await sio.emit("admin_reconnected", room=game_pin)
 
 
@@ -603,8 +597,6 @@ async def disconnect(sid: str, _reason: str):
         game_session = await GameSession.get_from_redis(game_pin)
     except Exception:
         return
-    # Only the currently registered admin counts - a stale connection of a
-    # replaced admin must not send bogus notifications
     if game_data.finished or game_session.admin != sid:
         return
     await sio.emit("admin_disconnected", room=game_pin)

@@ -63,8 +63,6 @@ SPDX-License-Identifier: MPL-2.0
 		timer_res = '0';
 	});
 
-	// Start at the remaining time for replayed questions, so the timer
-	// is in sync with what the server scores and the other players see
 	timer(String(time_left ?? question.time));
 
 	$effect(() => {

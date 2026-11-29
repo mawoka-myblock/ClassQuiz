@@ -122,18 +122,13 @@ SPDX-License-Identifier: MPL-2.0
 		}
 		const data = JSON.parse(cookie_data);
 		if (game_pin && data.game_pin !== game_pin) {
-			// Stored session from another game - clean it up
 			Cookies.remove('joined_game');
 			return;
 		}
 		if (!data.player_token) {
-			// Stored session predates the token-based rejoin - it can't be used anymore
 			Cookies.remove('joined_game');
 			return;
 		}
-		// Restore the player identity - the join form isn't rendered on rejoin,
-		// so username would otherwise stay empty and every score lookup
-		// (which is keyed by username) would fail
 		username = data.username;
 		socket.emit('rejoin_game', {
 			username: data.username,
@@ -162,8 +157,6 @@ SPDX-License-Identifier: MPL-2.0
 		if (data.started) {
 			gameMeta.started = true;
 		}
-		// Refresh the cookie with the token again - a stale sid from the old
-		// cookie would break every further rejoin after this one
 		const cookie_data = Cookies.get('joined_game');
 		if (cookie_data) {
 			const cookie = JSON.parse(cookie_data);
@@ -173,14 +166,11 @@ SPDX-License-Identifier: MPL-2.0
 		}
 	});
 
-	// The backend rejected the rejoin (e.g. the game expired or the browser
-	// data doesn't belong to this game), so give the join form back to the player
 	socket.on('rejoin_failed', () => {
 		Cookies.remove('joined_game');
 		resetToJoinForm();
 	});
 
-	// Late local (re-)joins after the game started are refused by the backend
 	socket.on('game_already_started', () => {
 		window.alert('The game has already started. You can no longer join!');
 	});
@@ -236,9 +226,7 @@ SPDX-License-Identifier: MPL-2.0
 	});
 	socket.on('final_results', (data) => {
 		final_results = data;
-		// Rebuild the scores from the authoritative server data. The client-side
-		// accumulation misses everything answered before a (re-)join, and the
-		// end screen would otherwise show wrong (or no) results after one.
+		// rebuild data from server state
 		const rebuilt: Record<string, number> = {};
 		for (const answers of Object.values(data)) {
 			for (const answer of answers as AnswerReturnData[]) {
@@ -254,15 +242,10 @@ SPDX-License-Identifier: MPL-2.0
 		solution = data;
 	});
 
-	// The backend answers with `error` when something invalid was sent (e.g. a
-	// broken game data), at least leave a trace in the console instead of nothing
 	socket.on('error', (e) => {
 		console.error('classquiz socket error', e);
 	});
 
-	// The host's connection is gone. The game state stays intact (it might just
-	// be a refresh) and the game continues when the host is back - until then,
-	// a banner explains the situation and offers the way out.
 	let host_available = $state(true);
 	let confirming_leave = $state(false);
 
@@ -336,8 +319,6 @@ SPDX-License-Identifier: MPL-2.0
 		{/if}
 	</div>
 	{#if gameData !== undefined && !host_available && JSON.stringify(final_results) === JSON.stringify( [null] )}
-		<!-- Only shown while the host is unreachable: explains the situation and
-			offers the way out. The confirm step prevents accidental leaves. -->
 		<div class="fixed bottom-0 left-0 right-0 z-50 bg-black/80 text-white p-3">
 			<p class="text-center mb-2">{$t('play_page.host_left')}</p>
 			{#if !confirming_leave}
