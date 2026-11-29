@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { run } from 'svelte/legacy';
 
-	import type { EditorData } from '$lib/quiz_types';
+	import type { EditorData, Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import RangeEditor from '$lib/editor/RangeSelectorEditorPart.svelte';
 	import { reach } from 'yup';
@@ -18,6 +18,8 @@ SPDX-License-Identifier: MPL-2.0
 	import MediaComponent from '$lib/editor/MediaComponent.svelte';
 	import { fade } from 'svelte/transition';
 	import BrownButton from '$lib/components/buttons/brown.svelte';
+	import { question_needs_translation } from '$lib/editor/translations';
+	import { get_quiz_language } from '$lib/editor/quiz-languages';
 	// import MediaComponent from "$lib/editor/MediaComponent.svelte";
 
 	const { t } = getLocalization();
@@ -32,12 +34,16 @@ SPDX-License-Identifier: MPL-2.0
 		data: EditorData;
 		selected_question: number;
 		edit_id: string;
+		editing_language: string;
+		base_questions: Question[];
 	}
 
 	let {
 		data = $bindable(),
 		selected_question = $bindable(),
-		edit_id = $bindable()
+		edit_id = $bindable(),
+		editing_language = $bindable(),
+		base_questions
 	}: Props = $props();
 
 	let advanced_options_open = $state(false);
@@ -45,28 +51,51 @@ SPDX-License-Identifier: MPL-2.0
 	let uppyOpen = $state(false);
 	let unique = $state({});
 
+	const editing_variant = $derived(
+		editing_language !== '' &&
+			editing_language !== data.default_language &&
+			data.translations !== undefined
+			? data.translations[editing_language]
+			: undefined
+	);
+	const untranslated_current = $derived.by(() => {
+		// Question-level and selection-independent: the question needs work as
+		// long as ANY non-default language variant is still untranslated - even
+		// when a complete language is selected in the dropdown.
+		return question_needs_translation(
+			base_questions,
+			data.translations,
+			data.default_language,
+			selected_question
+		);
+	});
+
 	/*eslint no-unused-vars: ["error", { "argsIgnorePattern": "^_" }]*/
 	const correctTimeInput = (_) => {
-		let time = data.questions[selected_question].time;
+		// Parameters like the time are per-question, not per-language: they
+		// always edit the base question and are synced into every variant.
+		const question = base_questions[selected_question];
+		if (question === undefined) {
+			return; // e.g. right after a question was added, before the variants are synced
+		}
+		let time = question.time;
 		if (time === null || time === undefined) {
-			data.questions[selected_question].time = '';
+			question.time = '';
 			time = '';
 		}
 		// Older Kahoot imports stored times like "20.0"; truncating those below would give "20."
 		if (typeof time === 'string' && time.includes('.') && Number.isFinite(Number(time))) {
-			data.questions[selected_question].time = String(Math.round(Number(time)));
+			question.time = String(Math.round(Number(time)));
 		}
-		if (data.questions[selected_question].time > 3) {
-			data.questions[selected_question].time = data.questions[selected_question].time
-				.toString()
-				.slice(0, 3);
+		if (question.time > 3) {
+			question.time = question.time.toString().slice(0, 3);
 		}
 	};
 	const set_unique = () => {
 		unique = {};
 	};
 	run(() => {
-		correctTimeInput(data.questions[selected_question].time);
+		correctTimeInput(base_questions[selected_question]?.time);
 	});
 	run(() => {
 		selected_question;
@@ -75,12 +104,20 @@ SPDX-License-Identifier: MPL-2.0
 	let image_url = $state('');
 
 	const update_image_url = () => {
-		image_url = data.questions[selected_question].image;
+		// The image is a per-question parameter, so it lives on the base question
+		image_url = base_questions[selected_question]?.image;
 	};
 	run(() => {
 		update_image_url();
 		selected_question;
-		data.questions;
+		base_questions;
+	});
+
+	// A data-wrapper for the uploader: question images are per-question
+	// parameters and must be written to the base question in every language
+	let base_data: EditorData = $state(data);
+	$effect.pre(() => {
+		base_data = { ...data, questions: base_questions };
 	});
 
 	const type_to_name = {
@@ -102,8 +139,10 @@ SPDX-License-Identifier: MPL-2.0
 
 <div class="w-full max-h-full pb-10 px-10 h-full">
 	<div class="rounded-lg bg-white w-full h-full border-gray-500 dark:bg-gray-700 shadow-2xl">
-		<div class="h-12 bg-gray-300 rounded-t-lg dark:bg-gray-500">
-			<div class="flex align-middle p-4 gap-3">
+		<div
+			class="h-12 bg-gray-300 rounded-t-lg dark:bg-gray-500 w-full grid grid-cols-3 grid-rows-1"
+		>
+			<div class="flex p-4 gap-3">
 				<span
 					class="inline-block bg-gray-600 w-4 h-4 rounded-full hover:bg-red-400 transition"
 				></span>
@@ -113,8 +152,34 @@ SPDX-License-Identifier: MPL-2.0
 				<span
 					class="inline-block bg-gray-600 w-4 h-4 rounded-full hover:bg-green-400 transition"
 				></span>
+			</div>
+			<div class="flex w-full">
+				{#if data.translations !== undefined && Object.keys(data.translations).length > 0}
+					<select
+						use:tippy={{ content: $t('editor.not_translated') }}
+						bind:value={editing_language}
+						class="p-1 rounded-lg border border-gray-500 dark:text-white outline-hidden w-full text-center text-lg h-5/6 my-auto"
+						class:bg-red-600={untranslated_current}
+						class:dark:bg-red-600={untranslated_current}
+						class:bg-white={!untranslated_current}
+						class:dark:bg-gray-600={!untranslated_current}
+						aria-label={$t('editor.edit_language')}
+					>
+						{#each Object.keys(data.translations) as language_code}
+							<option value={language_code}>
+								{get_quiz_language(language_code)?.name ?? language_code}
+								{#if language_code === data.default_language}
+									({$t('editor.default_language_short')})
+								{/if}
+							</option>
+						{/each}
+					</select>
+				{/if}
+			</div>
+			<div class="flex">
 				<button
-					class="ml-auto"
+					title="Extra settings"
+					class="ml-auto mr-2"
 					type="button"
 					use:tippy={{ content: $t('editor.advanced_settings') }}
 					onclick={() => (advanced_options_open = true)}
@@ -142,11 +207,15 @@ SPDX-License-Identifier: MPL-2.0
 				</button>
 			</div>
 		</div>
-		{#if data.questions[selected_question].type === QuizQuestionType.SLIDE}
+		{#if data.questions[selected_question] === undefined}
+			<!-- Brief fallback while the language variants are being synced
+				(e.g. right after a question was added) -->
+			<Spinner my_20={false} />
+		{:else if data.questions[selected_question].type === QuizQuestionType.SLIDE}
 			{#await import('./slide.svelte')}
 				<Spinner my_20={false} />
 			{:then c}
-				<c.default bind:data={data.questions[selected_question]} />
+				<c.default bind:data={base_questions[selected_question]} />
 			{/await}
 		{:else}
 			{@const type = data.questions[selected_question].type}
@@ -168,14 +237,15 @@ SPDX-License-Identifier: MPL-2.0
 						{/await}
 					{/key}
 				</div>
-				{#if data.questions[selected_question].image}
+				{#if base_questions[selected_question].image}
 					<div class="flex justify-center pt-10 w-full h-72">
 						<div class="h-72 relative">
 							<button
+								title="Open media uploader"
 								class="rounded-full absolute -top-2 -right-2 opacity-70 hover:opacity-100 transition"
 								type="button"
 								onclick={() => {
-									data.questions[selected_question].image = null;
+									base_questions[selected_question].image = null;
 								}}
 							>
 								<svg
@@ -203,7 +273,7 @@ SPDX-License-Identifier: MPL-2.0
 						<c.default
 							bind:modalOpen={uppyOpen}
 							bind:edit_id
-							bind:data
+							bind:data={base_data}
 							bind:selected_question
 							video_upload={true}
 						/>
@@ -231,7 +301,7 @@ SPDX-License-Identifier: MPL-2.0
 								max="999"
 								min="1"
 								class="w-20 bg-transparent rounded-lg text-lg border-2 border-gray-500 p-1 outline-hidden focus:shadow-2xl"
-								bind:value={data.questions[selected_question].time}
+								bind:value={base_questions[selected_question].time}
 							/>
 							<p class="inline-block">s</p>
 						</div>
@@ -245,7 +315,7 @@ SPDX-License-Identifier: MPL-2.0
 								min="0.1"
 								step="0.1"
 								class="w-20 bg-transparent rounded-lg text-lg border-2 border-gray-500 p-1 outline-hidden focus:shadow-2xl"
-								bind:value={data.questions[selected_question].score_multiplier}
+								bind:value={base_questions[selected_question].score_multiplier}
 							/>
 							<p class="inline-block"></p>
 						</div>
@@ -263,6 +333,7 @@ SPDX-License-Identifier: MPL-2.0
 								bind:data
 								bind:selected_question
 								check_choice={type === QuizQuestionType.CHECK}
+								structure_locked={editing_variant !== undefined}
 							/>
 						{/await}
 					{:else if type === QuizQuestionType.RANGE}
@@ -271,19 +342,31 @@ SPDX-License-Identifier: MPL-2.0
 						{#await import('$lib/editor/VotingEditorPart.svelte')}
 							<Spinner my_20={false} />
 						{:then c}
-							<c.default bind:data bind:selected_question />
+							<c.default
+								bind:data
+								bind:selected_question
+								structure_locked={editing_variant !== undefined}
+							/>
 						{/await}
 					{:else if type === QuizQuestionType.TEXT}
 						{#await import('$lib/editor/TextEditorPart.svelte')}
 							<Spinner my_20={false} />
 						{:then c}
-							<c.default bind:data bind:selected_question />
+							<c.default
+								bind:data
+								bind:selected_question
+								structure_locked={editing_variant !== undefined}
+							/>
 						{/await}
 					{:else if type === QuizQuestionType.ORDER}
 						{#await import('$lib/editor/OrderEditorPart.svelte')}
 							<Spinner my_20={false} />
 						{:then c}
-							<c.default bind:data bind:selected_question />
+							<c.default
+								bind:data
+								bind:selected_question
+								structure_locked={editing_variant !== undefined}
+							/>
 						{/await}
 					{/if}
 				</div>
@@ -305,7 +388,7 @@ SPDX-License-Identifier: MPL-2.0
 				<span class="my-auto">{$t('editor.hide_question_results')}</span>
 				<input
 					type="checkbox"
-					bind:checked={data.questions[selected_question]['hide_results']}
+					bind:checked={base_questions[selected_question]['hide_results']}
 				/>
 			</label>
 			<div class="mt-auto w-full">

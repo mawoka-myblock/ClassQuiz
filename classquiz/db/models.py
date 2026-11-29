@@ -21,6 +21,7 @@ from pydantic import (
     ValidationInfo,
     field_validator,
 )
+from pydantic.functional_validators import model_validator
 from sqlalchemy import func
 
 from classquiz.config import redis
@@ -236,11 +237,76 @@ class QuizInput(BaseModel):
     background_color: str | None = None
     questions: list[QuizQuestion]
     background_image: str | None = None
+    translations: dict[str, list[QuizQuestion]] | None = None
+    meta_translations: dict[str, QuizMetaTranslation] | None = None
+    default_language: str | None = None
 
     @field_validator("background_color", mode="before")
     @classmethod
     def valid_background_color(cls, v: object) -> str | None:
         return hex_color_or_none(v)
+
+    @model_validator(mode="after")
+    def validate_translations(self):
+        # Check if translations are enabled
+        if self.default_language is None:
+            # Translations disabled, but translations or meta_translations contain data
+            if self.translations is not None or self.meta_translations is not None:
+                raise ValueError("Translations cannot be present without a default language")
+            return self
+
+        if self.translations is None:
+            raise ValueError("Default language is set, but translations are missing")
+
+        if self.meta_translations is None:
+            raise ValueError("Default language is set, but meta_translations are missing")
+
+        # obtains language keys
+        translation_langs = set(self.translations)
+        meta_langs = set(self.meta_translations)
+
+        invalid_languages = sorted(
+            {
+                language
+                for language in list(self.translations) + list(self.meta_translations)
+                if re.fullmatch(r"[a-z]{2}", language) is None
+            }
+        )
+        if invalid_languages:
+            raise ValueError("Language codes must be 2 lowercase letters (ISO 639-1): " + ", ".join(invalid_languages))
+
+        if translation_langs != meta_langs:
+            missing_meta = translation_langs - meta_langs
+            missing_translations = meta_langs - translation_langs
+
+            errors = []
+
+            if missing_meta:
+                errors.append(f"Missing meta_translations: {', '.join(sorted(missing_meta))}")
+
+            if missing_translations:
+                errors.append(f"Missing translations: {', '.join(sorted(missing_translations))}")
+
+            raise ValueError("; ".join(errors))
+
+        if self.default_language not in translation_langs:
+            raise ValueError(f"Default language '{self.default_language}' is not present in translations")
+        # verify that all translated questions have the same amount of questions
+        original_question_count = len(self.questions)
+
+        for language, translated_questions in self.translations.items():
+            if len(translated_questions) != original_question_count:
+                raise ValueError(
+                    f"Translation for '{language}' has {len(translated_questions)} "
+                    f"questions, but the original quiz has {original_question_count}"
+                )
+
+        return self
+
+
+class QuizMetaTranslation(BaseModel):
+    title: str
+    description: str
 
 
 class Quiz(ormar.Model):
@@ -262,6 +328,9 @@ class Quiz(ormar.Model):
     plays: int = ormar.Integer(nullable=False, default=0, server_default="0")
     views: int = ormar.Integer(nullable=False, default=0, server_default="0")
     mod_rating: int | None = ormar.SmallInteger(nullable=True)
+    translations: Json[dict[str, list[QuizQuestion]]] | None = ormar.JSON(nullable=True)
+    meta_translations: Json[dict[str, QuizMetaTranslation]] | None = ormar.JSON(nullable=True)
+    default_language: str | None = ormar.Text(nullable=True)
 
     ormar_config = ormar.OrmarConfig(
         tablename="quiz",

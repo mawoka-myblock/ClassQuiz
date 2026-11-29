@@ -139,6 +139,9 @@ export interface EditorData {
 	cover_image?: string;
 	background_color?: string;
 	background_image?: string;
+	translations?: { [lng: string]: Question[] };
+	meta_translations?: { [lng: string]: { title: string; description: string } };
+	default_language?: string;
 }
 
 export interface PrivateImageData {

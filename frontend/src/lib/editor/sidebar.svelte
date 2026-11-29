@@ -14,6 +14,7 @@ SPDX-License-Identifier: MPL-2.0
 	import AddNewQuestionPopup from '$lib/editor/AddNewQuestionPopup.svelte';
 	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import { fade } from 'svelte/transition';
+	import { question_needs_translation } from '$lib/editor/translations';
 
 	const { t } = getLocalization();
 
@@ -122,8 +123,7 @@ SPDX-License-Identifier: MPL-2.0
 				<textarea
 					bind:value={data.description}
 					class="bg-transparent resize-none w-full rounded-sm text-sm dark:text-white"
-					class:dark:text-black={selected_question === -1}
-				></textarea>
+					class:dark:text-black={selected_question === -1}></textarea>
 			</div>
 			<div
 				class="w-full flex justify-center dark:text-white"
@@ -276,9 +276,19 @@ SPDX-License-Identifier: MPL-2.0
 					</svg>
 				</button>
 				{#if question.score_multiplier !== 1 && question.score_multiplier}
-				<div class="flex rounded-full absolute -top-3 -left-3 bg-yellow-400 text-black text-xs opacity-80 w-7 h-7 border border-black">
-					<span class="m-auto">x{question.score_multiplier}</span>
-				</div>
+					<div
+						class="flex rounded-full absolute -top-3 -left-3 bg-yellow-400 text-black text-xs opacity-80 w-7 h-7 border border-black"
+					>
+						<span class="m-auto">x{question.score_multiplier}</span>
+					</div>
+				{/if}
+				{#if question_needs_translation(data.questions, data.translations, data.default_language, index)}
+					<div
+						class="flex rounded-full absolute -bottom-3 -right-3 bg-red-500 text-white text-sm font-bold w-6 h-6 border border-black"
+						use:tippy={{ content: $t('editor.not_translated') }}
+					>
+						<span class="m-auto">!</span>
+					</div>
 				{/if}
 				<div
 					use:tippy={{

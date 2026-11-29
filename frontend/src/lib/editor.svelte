@@ -12,6 +12,7 @@ SPDX-License-Identifier: MPL-2.0
 	import QuizCard from '$lib/editor/card.svelte';
 	import Spinner from './Spinner.svelte';
 	import { getLocalization } from '$lib/i18n';
+	import { sync_translations } from '$lib/editor/translations';
 
 	const { t } = getLocalization();
 
@@ -25,6 +26,27 @@ SPDX-License-Identifier: MPL-2.0
 
 	let { data = $bindable(), quiz_id }: Props = $props();
 	let selected_question = $state(-1);
+	let editing_language: string = $state(data.default_language ?? '');
+
+	let editing_data: EditorData = $state(data);
+	$effect.pre(() => {
+		sync_translations(data);
+	});
+	$effect.pre(() => {
+		const variant_active =
+			editing_language !== '' &&
+			editing_language !== data.default_language &&
+			data.translations !== undefined &&
+			data.translations[editing_language] !== undefined;
+		if (variant_active) {
+			editing_data = { ...data, questions: data.translations![editing_language] };
+		} else {
+			editing_data = data;
+		}
+		if (data.translations !== undefined && !(editing_language in data.translations)) {
+			editing_language = data.default_language ?? '';
+		}
+	});
 
 	const validateInput = async (data: EditorData) => {
 		try {
@@ -75,6 +97,7 @@ SPDX-License-Identifier: MPL-2.0
 		if (schemaInvalid) {
 			return;
 		}
+		sync_translations(data);
 		const res = await fetch(`/api/v1/editor/finish?edit_id=${edit_id}`, {
 			method: 'POST',
 			headers: {
@@ -139,7 +162,13 @@ SPDX-License-Identifier: MPL-2.0
 					{#if selected_question === -1}
 						<SettingsCard bind:data bind:edit_id />
 					{:else}
-						<QuizCard bind:data bind:selected_question bind:edit_id />
+						<QuizCard
+							bind:data={editing_data}
+							bind:selected_question
+							bind:edit_id
+							bind:editing_language
+							base_questions={data.questions}
+						/>
 					{/if}
 				</div>
 			</div>

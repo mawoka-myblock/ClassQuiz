@@ -9,6 +9,8 @@ SPDX-License-Identifier: MPL-2.0
 	import { getLocalization } from '$lib/i18n';
 	import Spinner from '$lib/Spinner.svelte';
 	import { createTippy } from 'svelte-tippy';
+	import { get_quiz_language, QUIZ_LANGUAGES } from '$lib/editor/quiz-languages';
+	import { remove_language, seed_language } from '$lib/editor/translations';
 
 	const { t } = getLocalization();
 
@@ -31,11 +33,50 @@ SPDX-License-Identifier: MPL-2.0
 	$effect(() => {
 		data.background_color = custom_bg_color ? data.background_color : undefined;
 	});
+
+	let selected_add_language = $state('');
+
+	const translated_languages = $derived(Object.keys(data.translations ?? {}));
+
+	const add_language = () => {
+		if (selected_add_language === '') {
+			return;
+		}
+		seed_language(data, selected_add_language);
+		if (data.default_language === undefined) {
+			data.default_language = selected_add_language;
+		}
+		selected_add_language = '';
+	};
+
+	const remove_language_click = (language_code: string) => {
+		if (translated_languages.length === 1) {
+			// removing the last language disables translations entirely
+			if (!confirm($t('editor.translations_disable_warning'))) {
+				return;
+			}
+			data.default_language = undefined;
+			data.translations = undefined;
+			data.meta_translations = undefined;
+			return;
+		}
+		remove_language(data, language_code);
+	};
+
+	const language_label = (code: string): string => {
+		return get_quiz_language(code)?.name ?? code;
+	};
+
+	const additional_languages = $derived(
+		QUIZ_LANGUAGES.filter((language) => !translated_languages.includes(language.code))
+	);
 </script>
 
 <div class="w-full h-full pb-20 px-20">
-	<div class="rounded-lg bg-white w-full h-full border-gray-500 dark:bg-gray-700">
-		<div class="h-fit bg-gray-300 rounded-t-lg dark:bg-gray-500">
+	<div
+		class="rounded-lg bg-white w-full h-full border-gray-500 dark:bg-gray-700 flex flex-col overflow-hidden"
+	>
+		<div class="h-fit bg-gray-300 rounded-t-lg dark:bg-gray-500 shrink-0">
 			<div class="flex align-middle p-4 gap-3">
 				<span
 					class="inline-block bg-gray-600 w-4 h-4 rounded-full hover:bg-red-400 transition"
@@ -49,19 +90,19 @@ SPDX-License-Identifier: MPL-2.0
 			</div>
 		</div>
 		<div
-			class="dark:bg-gray-700 h-full"
+			class="dark:bg-gray-700 flex-1 min-h-0 overflow-y-auto"
 			style="background-repeat: no-repeat;background-size: 100% 100%;background-image: {data.background_image
 				? `url("/api/v1/storage/download/${data.background_image}")`
 				: `unset`}"
 		>
-			<div class="flex justify-center pt-10 w-full">
+			<div class="flex justify-center pt-6 w-full">
 				{#await import('$lib/inline-editor.svelte')}
 					<Spinner my_20={false} />
 				{:then c}
 					<c.default bind:text={data.title} />
 				{/await}
 			</div>
-			<div class="flex justify-center pt-10 w-full max-h-32">
+			<div class="flex justify-center pt-6 w-full max-h-32">
 				<textarea
 					placeholder="Description"
 					bind:value={data.description}
@@ -70,7 +111,7 @@ SPDX-License-Identifier: MPL-2.0
 			</div>
 
 			{#if data.cover_image != undefined && data.cover_image !== ''}
-				<div class="flex justify-center pt-10 w-full max-h-72">
+				<div class="flex justify-center pt-6 w-full max-h-72">
 					<img
 						src="/api/v1/storage/download/{data.cover_image}"
 						alt="not available"
@@ -88,7 +129,7 @@ SPDX-License-Identifier: MPL-2.0
 					<c.default bind:modalOpen={uppyOpen} {data} video_upload={false} />
 				{/await}
 			{/if}
-			<div class="pt-10 w-full flex justify-center">
+			<div class="pt-6 w-full flex justify-center">
 				<button
 					type="button"
 					onclick={() => {
@@ -131,7 +172,7 @@ SPDX-License-Identifier: MPL-2.0
 					{/if}
 				</button>
 			</div>
-			<div class="pt-10 w-full flex justify-center">
+			<div class="pt-6 w-full flex justify-center">
 				<div class="grid grid-cols-3 w-fit h-fit gap-4">
 					<div
 						class="max-w-full transition-all"
@@ -176,7 +217,7 @@ SPDX-License-Identifier: MPL-2.0
 					</div>
 				</div>
 			</div>
-			<div class="flex justify-center pt-10">
+			<div class="flex justify-center pt-6">
 				<h3>{$t('editor.bg_image')}</h3>
 			</div>
 			<div class="w-full flex justify-center -mt-8">
@@ -190,7 +231,7 @@ SPDX-License-Identifier: MPL-2.0
 					</button>
 				{:else}
 					{#await import('$lib/editor/uploader.svelte')}
-						<div class="pt-10">
+						<div class="pt-6">
 							<Spinner my_20={false} />
 						</div>
 					{:then c}
@@ -202,6 +243,80 @@ SPDX-License-Identifier: MPL-2.0
 						/>
 					{/await}
 				{/if}
+			</div>
+
+			<div class="flex justify-center pt-6">
+				<h3>{$t('editor.translations_title')}</h3>
+			</div>
+			<div class="w-full flex justify-center pb-6">
+				<div class="w-full max-w-lg flex flex-col gap-2 text-center px-4">
+					<p class="text-xs text-gray-600 dark:text-gray-300">
+						{$t('editor.translations_hint')}
+					</p>
+					<div class="flex flex-wrap items-center justify-center gap-2">
+						{#each translated_languages as language_code}
+							{@const is_default = language_code === data.default_language}
+							{@const is_only_language = translated_languages.length === 1}
+							<span
+								class="flex items-center gap-1 px-3 py-1 rounded-lg border border-gray-500 bg-gray-100 dark:bg-gray-500 dark:text-white text-sm"
+								class:border-2={is_default}
+							>
+								{language_label(language_code)}
+								{#if is_default}
+									<span class="text-xs opacity-75"
+										>({$t('editor.default_language_short')})</span
+									>
+								{/if}
+								{#if !is_default || is_only_language}
+									<button
+										type="button"
+										onclick={() => remove_language_click(language_code)}
+										class="font-bold hover:text-red-600 transition"
+										aria-label={$t('editor.remove_language')}
+									>
+										×
+									</button>
+								{/if}
+							</span>
+						{/each}
+						{#if additional_languages.length > 0}
+							<select
+								bind:value={selected_add_language}
+								onchange={add_language}
+								class="p-1.5 rounded-lg border border-gray-500 bg-white dark:bg-gray-500 dark:text-white text-sm outline-hidden focus:shadow-2xl transition-all"
+							>
+								<option value="" disabled>{$t('editor.add_language')}</option>
+								{#each additional_languages as language}
+									<option value={language.code}>{language.name}</option>
+								{/each}
+							</select>
+						{/if}
+					</div>
+					{#if translated_languages.length > 0}
+						<div class="flex items-center justify-center gap-3">
+							<label
+								for="default-language"
+								class="font-semibold text-sm dark:text-white whitespace-nowrap"
+							>
+								{$t('editor.default_language')}:
+							</label>
+							<select
+								id="default-language"
+								bind:value={data.default_language}
+								class="p-1.5 rounded-lg border border-gray-500 bg-white dark:bg-gray-500 dark:text-white outline-hidden focus:shadow-2xl transition-all"
+							>
+								{#each translated_languages as language_code}
+									<option value={language_code}
+										>{language_label(language_code)}</option
+									>
+								{/each}
+							</select>
+						</div>
+						<p class="text-xs text-gray-600 dark:text-gray-300">
+							{$t('editor.translations_copy_hint')}
+						</p>
+					{/if}
+				</div>
 			</div>
 		</div>
 	</div>

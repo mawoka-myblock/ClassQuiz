@@ -21,7 +21,7 @@ from classquiz.config import (
     ALLOWED_TAGS_FOR_QUIZ,
     arq,
 )
-from classquiz.db.models import Quiz, QuizInput, User, QuizQuestionType, StorageItem
+from classquiz.db.models import Quiz, QuizInput, User, QuizQuestionType, StorageItem, QuizQuestion
 from classquiz.auth import get_current_user
 import os
 from datetime import datetime
@@ -90,17 +90,32 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
     if quiz_input.background_color is not None:
         quiz_input.background_color = bleach.clean(quiz_input.background_color, tags=[], strip=True)
 
-    for i, question in enumerate(quiz_input.questions):
+    def sanitize_question(question: QuizQuestion) -> None:
         if question.type == QuizQuestionType.ABCD or question.type == QuizQuestionType.VOTING:
             for i2, answer in enumerate(question.answers):
                 if answer.color is not None:
-                    quiz_input.questions[i].answers[i2].color = bleach.clean(answer.color, tags=[], strip=True)
+                    question.answers[i2].color = bleach.clean(answer.color, tags=[], strip=True)
                 if answer.answer == "":
-                    quiz_input.questions[i].answers[i2].answer = None
+                    question.answers[i2].answer = None
                 if answer.answer is not None:
-                    quiz_input.questions[i].answers[i2].answer = html.unescape(
+                    question.answers[i2].answer = html.unescape(
                         bleach.clean(answer.answer, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
                     )
+        question.question = bleach.clean(question.question, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+
+    for question in quiz_input.questions:
+        sanitize_question(question)
+
+    if quiz_input.translations is not None:
+        for translated_questions in quiz_input.translations.values():
+            for question in translated_questions:
+                sanitize_question(question)
+    if quiz_input.meta_translations is not None:
+        for meta_translation in quiz_input.meta_translations.values():
+            meta_translation.title = bleach.clean(meta_translation.title, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
+            meta_translation.description = bleach.clean(
+                meta_translation.description, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True
+            )
 
     images_to_delete = []
     old_quiz_data: Quiz = await Quiz.objects.get_or_none(id=session_data.quiz_id, user_id=session_data.user_id)
@@ -137,6 +152,9 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
         quiz.description = quiz_input.description
         quiz.updated_at = datetime.now()
         quiz.questions = quiz_input.model_dump()["questions"]
+        quiz.translations = quiz_input.model_dump()["translations"]
+        quiz.meta_translations = quiz_input.model_dump()["meta_translations"]
+        quiz.default_language = quiz_input.default_language
         quiz.cover_image = quiz_input.cover_image
         quiz.background_color = quiz_input.background_color
         quiz.background_image = quiz_input.background_image

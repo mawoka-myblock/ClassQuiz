@@ -21,10 +21,6 @@ SPDX-License-Identifier: MPL-2.0
 	} from 'ckeditor5';
 	import 'ckeditor5/ckeditor5.css';
 
-	const triggerChange = () => {
-		text = editor.getData();
-	};
-
 	import { onMount } from 'svelte';
 	interface Props {
 		// import Autoformat from "@ckeditor/ckeditor5-autoformat/src/autoformat"
@@ -33,12 +29,14 @@ SPDX-License-Identifier: MPL-2.0
 
 	let { text = $bindable('') }: Props = $props();
 
-	let html_el = $state();
+	let html_el: HTMLDivElement | undefined = $state();
+	let editor: BalloonEditor | undefined;
+	let last_editor_data: string | undefined = undefined;
 
 	run(() => {
 		text = text.replace('<p>', '').replace('</p>', '');
 	});
-	let editor;
+
 	onMount(() => {
 		class Editor extends BalloonEditor {
 			static builtinPlugins = [
@@ -79,14 +77,35 @@ SPDX-License-Identifier: MPL-2.0
 		})
 			.then((newEditor) => {
 				editor = newEditor;
-				editor.setData(text);
-				editor.model.document.on('change:data', () => {
-					triggerChange();
-				});
+				editor.setData(text ?? '');
+				last_editor_data = editor.getData();
+				editor.model.document.on('change:data', triggerChange);
 			})
 			.catch((error) => {
 				console.error('There was a problem initializing the editor.', error);
 			});
+	});
+
+	const triggerChange = () => {
+		const current_data = editor!.getData();
+		if (current_data === last_editor_data) {
+			return;
+		}
+		last_editor_data = current_data;
+		text = current_data.replace('<p>', '').replace('</p>', '');
+	};
+
+	$effect(() => {
+		const value = text ?? '';
+		if (!editor) {
+			return;
+		}
+		if (editor.getData() === `<p>${value}</p>`) {
+			last_editor_data = editor.getData();
+			return;
+		}
+		editor.setData(value);
+		last_editor_data = editor.getData();
 	});
 </script>
 

@@ -230,6 +230,17 @@
         "enable_reorder": "Enable reorder mode",
         "disable_reorder": "Disable reorder mode",
         "advanced_settings": "Advanced Settings",
+        "edit_language": "Language to edit",
+        "not_translated": "Not fully translated yet",
+        "structure_locked": "Answers can only be added, removed or reordered in the default language",
+        "translations_title": "Translations",
+        "translations_hint": "Offer this quiz in multiple languages. Players choose their language when joining.",
+        "default_language": "Default language",
+        "default_language_short": "default",
+        "add_language": "Add language…",
+        "remove_language": "Remove language",
+        "translations_disable_warning": "Disabling translations removes all existing translations. Continue?",
+        "translations_copy_hint": "New languages start with a copy of the original title, description and questions.",
         "hide_question_results": "Hide question results?"
     },
     "import_page": {

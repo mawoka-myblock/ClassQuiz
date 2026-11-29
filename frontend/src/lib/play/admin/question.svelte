@@ -49,7 +49,6 @@ SPDX-License-Identifier: MPL-2.0
 	<h1 class="text-6xl text-center">
 		{@html quiz_data.questions[selected_question].question}
 	</h1>
-	<!--			<span class='text-center py-2 text-lg'>{$t('admin_page.time_left')}: {timer_res}</span>-->
 	<div class="grid grid-cols-3 my-2 relative">
 		<span></span>
 		<div class="m-auto">

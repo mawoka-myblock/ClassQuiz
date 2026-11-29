@@ -19,10 +19,11 @@ SPDX-License-Identifier: MPL-2.0
 	const default_colors = ['#D6EDC9', '#B07156', '#7F7057', '#4E6E58'];
 	interface Props {
 		selected_question: number;
+		structure_locked?: boolean;
 		data: EditorData;
 	}
 
-	let { selected_question, data = $bindable() }: Props = $props();
+	let { selected_question, data = $bindable(), structure_locked = false }: Props = $props();
 
 	if (!Array.isArray(data.questions[selected_question].answers)) {
 		data.questions[selected_question].answers = [];
@@ -69,6 +70,10 @@ SPDX-License-Identifier: MPL-2.0
 			>
 				<button
 					class="rounded-full absolute -top-2 -right-2 opacity-70 hover:opacity-100 transition"
+					class:opacity-30={structure_locked}
+					class:pointer-events-none={structure_locked}
+					disabled={structure_locked}
+					title={$t('editor.structure_locked')}
 					type="button"
 					onclick={() => {
 						data.questions[selected_question].answers.splice(index, 1);
@@ -101,6 +106,10 @@ SPDX-License-Identifier: MPL-2.0
 				/>
 				<input
 					class="rounded-lg p-1 border-black border"
+					class:opacity-40={structure_locked}
+					class:pointer-events-none={structure_locked}
+					disabled={structure_locked}
+					title={$t('editor.structure_locked')}
 					type="color"
 					bind:value={answer.color}
 					oncontextmenu={(e) => {
@@ -114,6 +123,10 @@ SPDX-License-Identifier: MPL-2.0
 	{#if data.questions[selected_question].answers.length < 4}
 		<button
 			class="p-4 rounded-lg bg-transparent border-gray-500 border-2 hover:bg-gray-300 transition dark:hover:bg-gray-600"
+			class:opacity-40={structure_locked}
+			class:pointer-events-none={structure_locked}
+			disabled={structure_locked}
+			title={$t('editor.structure_locked')}
 			type="button"
 			in:fade={{ duration: 150 }}
 			onclick={() => {
