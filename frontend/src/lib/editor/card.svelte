@@ -52,6 +52,10 @@ SPDX-License-Identifier: MPL-2.0
 			data.questions[selected_question].time = '';
 			time = '';
 		}
+		// Older Kahoot imports stored times like "20.0"; truncating those below would give "20."
+		if (typeof time === 'string' && time.includes('.') && Number.isFinite(Number(time))) {
+			data.questions[selected_question].time = String(Math.round(Number(time)));
+		}
 		if (data.questions[selected_question].time > 3) {
 			data.questions[selected_question].time = data.questions[selected_question].time
 				.toString()
