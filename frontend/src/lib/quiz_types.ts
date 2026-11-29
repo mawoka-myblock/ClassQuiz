@@ -39,6 +39,7 @@ export interface PlayGame extends Omit<QuizData, 'likes' | 'dislikes' | 'plays' 
 export interface SetQuestionNumber {
 	question_index: number;
 	question: ReturnQuestion;
+	time_left?: number; // only on rejoin
 }
 
 export interface ReturnQuestion extends Omit<Question, 'answers'> {

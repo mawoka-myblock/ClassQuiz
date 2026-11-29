@@ -20,8 +20,10 @@ SPDX-License-Identifier: MPL-2.0
 	import { navbarVisible } from '$lib/stores.svelte.ts';
 	import ShowEndScreen from '$lib/play/admin/final_results.svelte';
 	import KahootResults from '$lib/play/results_kahoot.svelte';
+	import GrayButton from '$lib/components/buttons/gray.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import Cookies from 'js-cookie';
+	import { onMount } from 'svelte';
 	const { t } = getLocalization();
 
 	interface Props {
@@ -61,12 +63,20 @@ SPDX-License-Identifier: MPL-2.0
 
 	let question: QuestionType | undefined = $state();
 
+	let wakelock: undefined | WakeLockSentinel = $state();
+
 	let preventReload = true;
 
 	// Functions
 	function restart() {
 		unique = {};
 	}
+
+	onMount(async () => {
+		try {
+			wakelock = await navigator.wakeLock.request();
+		} catch (_) {}
+	});
 
 	const confirmUnload = (event: Event) => {
 		if (preventReload) {
@@ -81,37 +91,88 @@ SPDX-License-Identifier: MPL-2.0
 		socket.emit('echo_time_sync', data);
 	});
 
-	socket.on('connect', async () => {
+	// Re-set the game-relevant state, so the player can join again with the form below
+	const resetToJoinForm = () => {
+		gameData = undefined;
+		gameMeta.started = false;
+		question_index = '';
+		question = undefined;
+		answer_results = undefined;
+		host_available = true;
+		confirming_leave = false;
+		scored_through = -1;
+	};
+
+	let scored_through = $state(-1);
+	const accumulate_scores = (data: AnswerReturnData[], question_index?: number) => {
+		if (typeof question_index !== 'number' || question_index <= scored_through) {
+			return;
+		}
+		for (const result of data) {
+			scores[result.username] = (scores[result.username] ?? 0) + (result.score ?? 0);
+		}
+		scored_through = question_index;
+	};
+
+	socket.on('connect', () => {
 		console.log('Connected!');
 		const cookie_data = Cookies.get('joined_game');
 		if (!cookie_data) {
 			return;
 		}
 		const data = JSON.parse(cookie_data);
+		if (game_pin && data.game_pin !== game_pin) {
+			Cookies.remove('joined_game');
+			return;
+		}
+		if (!data.player_token) {
+			Cookies.remove('joined_game');
+			return;
+		}
+		username = data.username;
 		socket.emit('rejoin_game', {
-			old_sid: data.sid,
 			username: data.username,
-			game_pin: data.game_pin
+			game_pin: data.game_pin,
+			player_token: data.player_token
 		});
-		const res = await fetch(`/api/v1/quiz/play/check_captcha/${game_pin}`);
-		const json = await res.json();
-		game_mode = json.game_mode;
 	});
 
 	// Socket-events
-	socket.on('joined_game', (data: PlayGamePlayer) => {
+	socket.on('joined_game', (data: PlayGamePlayer, player_token: string) => {
 		gameData = data;
+		if (data.game_mode) {
+			game_mode = data.game_mode;
+		}
 		// eslint-disable-next-line no-undef
 		plausible('Joined Game', { props: { game_id: gameData?.game_id } });
-		Cookies.set('joined_game', JSON.stringify({ sid: socket.id, username, game_pin }), {
-			expires: 3600
+		Cookies.set('joined_game', JSON.stringify({ username, game_pin, player_token }), {
+			expires: new Date(Date.now() + 2 * 60 * 60 * 1000)
 		});
 	});
-	socket.on('rejoined_game', (data: PlayGamePlayer) => {
+	socket.on('rejoined_game', (data: PlayGamePlayer, player_token: string) => {
 		gameData = data;
+		if (data.game_mode) {
+			game_mode = data.game_mode;
+		}
 		if (data.started) {
 			gameMeta.started = true;
 		}
+		const cookie_data = Cookies.get('joined_game');
+		if (cookie_data) {
+			const cookie = JSON.parse(cookie_data);
+			Cookies.set('joined_game', JSON.stringify({ ...cookie, player_token }), {
+				expires: new Date(Date.now() + 2 * 60 * 60 * 1000)
+			});
+		}
+	});
+
+	socket.on('rejoin_failed', () => {
+		Cookies.remove('joined_game');
+		resetToJoinForm();
+	});
+
+	socket.on('game_already_started', () => {
+		window.alert('The game has already started. You can no longer join!');
 	});
 
 	socket.on('game_not_found', () => {
@@ -128,6 +189,7 @@ SPDX-License-Identifier: MPL-2.0
 		restart();
 		question = data.question;
 		question_index = data.question_index;
+		time_left = data.time_left;
 		answer_results = undefined;
 	});
 
@@ -135,9 +197,18 @@ SPDX-License-Identifier: MPL-2.0
 		gameMeta.started = true;
 	});
 
-	socket.on('question_results', (data: AnswerReturnData[]) => {
+	socket.on('question_results', (data: AnswerReturnData[], question_index?: number) => {
 		restart();
+		accumulate_scores(data, question_index);
 		answer_results = data;
+	});
+
+
+	socket.on('score_sync', (data: AnswerReturnData[], question_index?: number) => {
+		if (!Array.isArray(data)) {
+			return;
+		}
+		accumulate_scores(data, question_index);
 	});
 
 	socket.on('username_already_exists', () => {
@@ -149,17 +220,51 @@ SPDX-License-Identifier: MPL-2.0
 		preventReload = false;
 		game_pin = '';
 		username = '';
+		Cookies.remove('joined_game');
 		Cookies.set('kicked', 'value', { expires: 1 });
 		window.location.reload();
 	});
 	socket.on('final_results', (data) => {
 		final_results = data;
+		// rebuild data from server state
+		const rebuilt: Record<string, number> = {};
+		for (const answers of Object.values(data)) {
+			for (const answer of answers as AnswerReturnData[]) {
+				rebuilt[answer.username] = (rebuilt[answer.username] ?? 0) + (answer.score ?? 0);
+			}
+		}
+		scores = rebuilt;
 		Cookies.remove('joined_game');
+		wakelock?.release();
 	});
 
 	socket.on('solutions', (data: QuestionType) => {
 		solution = data;
 	});
+
+	socket.on('error', (e) => {
+		console.error('classquiz socket error', e);
+	});
+
+	let host_available = $state(true);
+	let confirming_leave = $state(false);
+
+	socket.on('admin_disconnected', () => {
+		host_available = false;
+	});
+	socket.on('admin_reconnected', () => {
+		host_available = true;
+		confirming_leave = false;
+	});
+
+	let time_left = $state<number | undefined>();
+
+	// Leave the game voluntarily and get back to the join form
+	const leave_game = () => {
+		socket.emit('leave_game');
+		Cookies.remove('joined_game');
+		resetToJoinForm();
+	};
 
 	let bg_color = $derived(gameData ? gameData.background_color : undefined);
 
@@ -189,7 +294,13 @@ SPDX-License-Identifier: MPL-2.0
 		{:else if gameMeta.started && gameData !== undefined && question_index !== '' && answer_results === undefined}
 			{#key unique}
 				<div class="text-black dark:text-black">
-					<Question bind:game_mode bind:question {question_index} {solution} />
+					<Question
+						bind:game_mode
+						bind:question
+						{question_index}
+						{time_left}
+						{solution}
+					/>
 				</div>
 			{/key}
 		{:else if gameMeta.started && answer_results !== undefined}
@@ -202,9 +313,29 @@ SPDX-License-Identifier: MPL-2.0
 					<h2 class="text-center text-3xl mb-8">{$t('words.result', { count: 2 })}</h2>
 				</div>
 				{#key unique}
-					<KahootResults {username} question_results={answer_results} bind:scores />
+					<KahootResults {username} question_results={answer_results} {scores} />
 				{/key}
 			{/if}
 		{/if}
 	</div>
+	{#if gameData !== undefined && !host_available && JSON.stringify(final_results) === JSON.stringify( [null] )}
+		<div class="fixed bottom-0 left-0 right-0 z-50 bg-black/80 text-white p-3">
+			<p class="text-center mb-2">{$t('play_page.host_left')}</p>
+			{#if !confirming_leave}
+				<div class="flex justify-center">
+					<GrayButton onclick={() => (confirming_leave = true)}
+						>{$t('words.leave_game')}</GrayButton
+					>
+				</div>
+			{:else}
+				<div class="flex justify-center items-center gap-3">
+					<span>{$t('play_page.leave_confirm')}</span>
+					<GrayButton onclick={leave_game}>{$t('words.leave_game')}</GrayButton>
+					<GrayButton onclick={() => (confirming_leave = false)}
+						>{$t('words.stay')}</GrayButton
+					>
+				</div>
+			{/if}
+		</div>
+	{/if}
 </div>

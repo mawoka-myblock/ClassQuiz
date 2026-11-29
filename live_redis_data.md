@@ -7,6 +7,14 @@ SPDX-License-Identifier: MPL-2.0
 ## game_session:{GAME_PIN}:players:{PLAYER_NAME} [string]
 
 Contains only the sid (socket.io session-id) of {PLAYER_NAME}
+(see below for the rejoin-token).
+
+## game_session:{GAME_PIN}:players:{PLAYER_NAME}:token [string]
+
+A random per-player token which is also stored in the player's browser.
+Joining again later with a different socket-session (page refresh, network
+change) only works with this token, otherwise the rejoin is rejected
+(`rejoin_failed`). The token is deleted when a player is kicked.
 
 ## game_session:{GAME_PIN}:{QUESTION_INDEX} [list]
 
@@ -70,7 +78,9 @@ example:
     "current_question": 0,
     "background_color": null,
     "background_image": null,
-    "custom_field": null
+    "custom_field": null,
+    "question_show": false,
+    "finished": false
 }
 ```
 
