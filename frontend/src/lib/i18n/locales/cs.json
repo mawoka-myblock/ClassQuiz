@@ -68,7 +68,7 @@
         "donating": "darování",
         "save": "Uložit",
         "note": "Poznámka",
-        "order": "Objednat",
+        "order": "Pořadí",
         "dislike_plural": "Disliky",
         "multiple_choice": "Více možností odpovědí",
         "info": "Informace",
@@ -122,7 +122,7 @@
         "success_update_title": "Kvíz aktualizován."
     },
     "index_page": {
-        "quiz_results_downloadable": "Quiz-Výsledky si můžete stáhnout",
+        "quiz_results_downloadable": "Výsledky kvízů si můžete stáhnout",
         "slogan": "Open-source kvízová platforma!",
         "completely_free": "Zcela zdarma",
         "how_does_classquiz_work": "Jak vlastně ClassQuiz funguje?",
@@ -141,7 +141,7 @@
         "quiz_results_downloadable_content": "Výsledky kvízů lze snadno exportovat do excelovské tabulky. (Nevěděl jsem, že to ostatní neumí.)",
         "view_results": "Zobrazit výsledky",
         "choose_answer_wisely": "Vyberte svou odpověď moudře",
-        "self_hostable_content": "ClassQuiz lze snadno hostovat sami, takže data máte pod vlastní kontrolou!",
+        "self_hostable_content": "ClassQuiz můžete snadno hostovat sami, takže data máte pod vlastní kontrolou!",
         "german_server_content": "Servery ClassQuiz se nacházejí v Německu a hostuje je společnost netcup.",
         "get_ranking_and_winners": "",
         "meta": {
@@ -153,7 +153,7 @@
         "self_hostable": "",
         "see_what_true_and_false": "Podívejte se, co bylo správné nebo špatné",
         "german_server": "Německý server",
-        "create_a_quiz_from_scratch": "Vytvořte kvíz od nuly za pomocí editoru a přidejte obrázky a další",
+        "create_a_quiz_from_scratch": "Vytvořte kvíz od nuly pomocí editoru a přidejte obrázky a další",
         "teachers_site": "",
         "check_if_chosen_wisely": "Zkontrolujte, zda jste si vybrali moudře",
         "user_friendly_content": "ClassQuiz si klade za cíl být jednoduchý, aby ho mohl používat každý.",
@@ -164,7 +164,7 @@
         "why_classquiz": "Proč ClassQuiz?",
         "community_driven": "Řízené komunitou",
         "play_quiz": "2. Zahrajte si kvíz",
-        "see_all_quizzes": "Zobrazit vaše kvízy",
+        "see_all_quizzes": "Zobrazit všechny vaše kvízy",
         "download_quizzes_content": "Kvízy lze stáhnout jako jeden soubor a kdykoli importovat. To vám také umožní přesunout kvízy do jiných instancí ClassQuiz.",
         "no_player_limit": "Žádný limit hráčů",
         "no_player_limit_content": "ClassQuiz nemá žádný umělý limit pro počet hráčů. Teoreticky by stejný kvíz mohlo hrát více než 1000 hráčů, ale byl testován až s 300 hráči na kvíz.",
@@ -331,7 +331,7 @@
         "add_new_answer": "Přidat odpověď",
         "slide": {
             "headline": "Nadpis",
-            "headline_description": "Tučný text pro titulky",
+            "headline_description": "Tučný text pro nadpisy",
             "rectangle": "Obdélník",
             "rectangle_description": "Jen obdélník",
             "text": "Text",
@@ -402,7 +402,7 @@
                     "success": "Přihlášen.",
                     "success_check_mail": "Zkontrolujte si prosím svou e-mailovou schránku, kde najdete e-mail s odkazem, který vás kliknutím přihlásí."
                 },
-                "success_check_mail": "Přihlášen. Zkontrolujte vaši emailovou schránku."
+                "success_check_mail": "Přihlášen. Zkontrolujte svou e-mailovou schránku."
             }
         },
         "login_or_create_account": "Přihlásit se nebo vytvořit účet",
