@@ -123,7 +123,7 @@ SPDX-License-Identifier: MPL-2.0
 		// eslint-disable-next-line no-undef
 		plausible('Joined Game', { props: { game_id: gameData?.game_id } });
 		Cookies.set('joined_game', JSON.stringify({ username, game_pin, player_token }), {
-			expires: new Date(Date.now() + 2 * 60 * 60 * 1000) // 2 hours, matching the server-side session
+			expires: new Date(Date.now() + 2 * 60 * 60 * 1000)
 		});
 	});
 	socket.on('rejoined_game', (data: PlayGamePlayer, player_token: string) => {

@@ -82,14 +82,6 @@ async def set_answer(game_pin: str, q_index: int, data: AnswerData) -> int:
 
 
 def build_question_payload(game_data: PlayGame, question_number: int) -> dict:
-    """Build the payload of a `set_question_number`-event for a question.
-
-    This is free of side-effects on the game state (like timing information), so
-    it can also be used to replay a question that is currently being shown to
-    players which (re-)joined the game in the middle of it. Answer-matching is
-    done against the order in which the answers are stored in the quiz, so a
-    fresh shuffle for ORDER-questions doesn't produce wrong results.
-    """
     question_number = int(question_number)
     temp_return = game_data.model_dump(include={"questions"})["questions"][question_number]
     if game_data.questions[question_number].type == QuizQuestionType.VOTING:
@@ -97,7 +89,9 @@ def build_question_payload(game_data: PlayGame, question_number: int) -> dict:
             temp_return["answers"][i] = VotingQuizAnswer(**temp_return["answers"][i])
     temp_return["type"] = game_data.questions[question_number].type
     if temp_return["type"] == QuizQuestionType.ORDER:
-        random.shuffle(temp_return["answers"])
+        random.shuffle(
+            temp_return["answers"]
+        )  # This shuffle may not shuffle the same way for every player, but seems a fair compromise for now
     return {
         "question_index": question_number,
         "question": ReturnQuestion(**temp_return).model_dump(mode="json"),
@@ -120,10 +114,6 @@ async def rejoin_game(sid: str, data: dict):
     token_key = f"{sid_key}:token"
     player_token = await redis.get(token_key)
     if player_token is None or player_token != d.player_token:
-        # The player doesn't belong to this game session (anymore). This happens
-        # e.g. when the game expired, the player was kicked or the browser-stored
-        # data is from a different game. Let the client know, so it can clear its
-        # stored session instead of silently ending up outside of the game.
         await sio.emit("rejoin_failed", room=sid)
         return
     # Refresh the token TTL, so long-lasting games stay recoverable
@@ -137,8 +127,6 @@ async def rejoin_game(sid: str, data: dict):
             f"game_session:{d.game_pin}:players",
             GamePlayer(username=d.username, sid=old_sid).model_dump_json(),
         )
-        # Make sure the old connection (e.g. a stale tab) no longer receives
-        # game events. Calling this for an already disconnected sid is safe.
         await sio.leave_room(old_sid, d.game_pin)
     await redis.sadd(
         f"game_session:{d.game_pin}:players",
@@ -391,8 +379,6 @@ async def get_final_results(sid: str, _data: dict):
         return
     game_data = await PlayGame.get_from_redis(session["game_pin"])
     results = await generate_final_results(game_data, session["game_pin"])
-    # Store that the game is over, so players who rejoin afterwards
-    # see the final results instead of waiting for a new question
     game_data.finished = True
     await game_data.save(session["game_pin"])
     await sio.emit("final_results", results, room=session["game_pin"])
@@ -448,8 +434,6 @@ async def kick_player(sid: str, data: dict):
         return
 
     player_sid = await redis.get(f"game_session:{session['game_pin']}:players:{d.username}")
-    # Revoke the rejoin-token, otherwise a kicked player could rejoin
-    # through the session still stored in their browser
     await redis.delete(f"game_session:{session['game_pin']}:players:{d.username}:token")
     await redis.srem(
         f"game_session:{session['game_pin']}:players",
