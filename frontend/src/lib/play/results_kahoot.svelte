@@ -25,21 +25,13 @@ SPDX-License-Identifier: MPL-2.0
 		username: any;
 	}
 
-	let { scores = $bindable(), question_results, username }: Props = $props();
+	let { scores, question_results, username }: Props = $props();
 	let score_by_username = $state({});
 
-	if (JSON.stringify(scores) === '{}') {
-		for (const i of question_results) {
-			scores[i.username] = 0;
-		}
-	}
+
 	for (const i of question_results) {
 		score_by_username[i.username] = i.score;
 	}
-	for (const username of Object.keys(score_by_username)) {
-		scores[username] = (score_by_username[username] ?? 0) + (scores[username] ?? 0);
-	}
-	scores = scores;
 	let sorted_scores = $derived(sortObjectbyValue(scores));
 </script>
 

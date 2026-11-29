@@ -155,13 +155,14 @@ async def rejoin_game(sid: str, data: dict):
         )
     elif game_data.current_question >= 0:
         replayed_results = await generate_final_results(game_data, d.game_pin)
-        for i in range(game_data.current_question):
+        if game_data.question_show:
+            sync_range = range(game_data.current_question)
+        else:
+            sync_range = range(game_data.current_question + 1)
+        for i in sync_range:
             if str(i) in replayed_results:
-                await sio.emit("score_sync", replayed_results[str(i)], room=sid)
+                await sio.emit("score_sync", (replayed_results[str(i)], i), room=sid)
         current_type = game_data.questions[game_data.current_question].type
-        # Players never receive slide payloads (`set_question_number` only emits
-        # the index to the admin), so there is nothing to replay - they keep
-        # their last screen during slides.
         if current_type == QuizQuestionType.SLIDE:
             pass
         elif game_data.question_show:
@@ -178,11 +179,13 @@ async def rejoin_game(sid: str, data: dict):
             )
         else:
             answer_data_list = await AnswerDataList.get_redis_or_empty(d.game_pin, str(game_data.current_question))
-            await sio.emit("question_results", answer_data_list.model_dump(), room=sid)
+            await sio.emit(
+                "question_results",
+                (answer_data_list.model_dump(), game_data.current_question),
+                room=sid,
+            )
 
     if not game_data.finished:
-        # Tell the player when the host is already gone, so they know why
-        # nothing is happening and get the option to leave
         try:
             game_session = await GameSession.get_from_redis(d.game_pin)
         except Exception:
@@ -294,9 +297,35 @@ async def register_as_admin(sid: str, data: dict):
             return
     await GameSession(admin=sid, game_id=game_id, answers=[]).save(game_pin)
     game_data = await PlayGame.get_from_redis(game_pin)
+    players = [GamePlayer.model_validate_json(p) for p in await redis.smembers(f"game_session:{game_pin}:players")]
+    time_left = None
+    if game_data.question_show and game_data.current_question >= 0:
+        time_q_started = await redis.get(f"game:{game_pin}:current_time")
+        if time_q_started is not None:
+            elapsed_ms = (datetime.now() - datetime.fromisoformat(time_q_started)).total_seconds() * 1000
+            total_ms = float(game_data.questions[game_data.current_question].time) * 1000
+            time_left = max(0, round((total_ms - elapsed_ms) / 1000))
+    player_scores = await redis.hgetall(f"game_session:{game_pin}:player_scores")
+    if game_data.current_question >= 0:
+        current_answers = await redis.lrange(f"game_session:{game_pin}:{game_data.current_question}", 0, -1)
+        for a in current_answers:
+            answer = AnswerData.model_validate_json(a)
+            if answer.username in player_scores:
+                player_scores[answer.username] = int(player_scores[answer.username]) - answer.score
+    player_scores = {k: int(v) for k, v in player_scores.items()}
+    answer_count = None
+    if game_data.question_show and game_data.current_question >= 0:
+        answer_count = await redis.llen(f"game_session:{game_pin}:{game_data.current_question}")
     await sio.emit(
         "registered_as_admin",
-        {"game_id": game_id, "game": game_data.model_dump(mode="json")},
+        {
+            "game_id": game_id,
+            "game": game_data.model_dump(mode="json"),
+            "players": [p.model_dump(mode="json") for p in players],
+            "time_left": time_left,
+            "player_scores": player_scores,
+            "answer_count": answer_count,
+        },
         room=sid,
     )
     session = {"game_pin": game_pin, "admin": True, "remote": False}
@@ -318,7 +347,11 @@ async def get_question_results(sid: str, data: dict):
     game_data = await PlayGame.get_from_redis(game_pin)
     game_data.question_show = False
     await game_data.save(game_pin)
-    await sio.emit("question_results", answer_data_list.model_dump(mode="json"), room=game_pin)
+    await sio.emit(
+        "question_results",
+        (answer_data_list.model_dump(mode="json"), int(data["question_number"])),
+        room=game_pin,
+    )
 
 
 @sio.event

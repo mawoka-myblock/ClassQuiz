@@ -39,16 +39,24 @@ it emits `rejoin_game` with `{player_token, username, game_pin}`. The server the
    clear the stored session, then the player can join again via `join_game`
 3. on success: sends `time_sync` and `rejoined_game` (same arguments as `joined_game`),
    puts the player back into the game room and replays the current game state:
-   - `score_sync` (once per past question, with the list of submitted answers) so the
-     client can rebuild the score totals of everything that happened before the rejoin
+   - `score_sync` (once per past question, as `(answers, question_index)`) so the
+     client can rebuild the score totals of everything that happened before the
+     rejoin. While the current question is still open, its results are not part
+     of this - they arrive via `question_results` once the admin shows them
    - `set_question_number` when a question is currently being answered. The payload
      additionally contains `time_left` (seconds), so the client can start its timer at
      the remaining time instead of the full duration
-   - `question_results` when the results of the last question (or final results are about to be) shown
+   - `question_results` (as `(answers, question_index)`) when the current question
+     is already closed but its results page wasn't shown yet
    - `final_results` when the game is already over. Contains the answers of all
      questions (keyed by question index), including each answer's score - clients
      should rebuild their score display from this instead of relying on scores
      accumulated locally before the rejoin
+
+The `question_results`-event always carries the question index as its second
+argument (also for the regular live emission), so clients can recognize repeated
+emissions of the same question (rejoin replay + the admin's "show results" click)
+and avoid counting a question's scores twice.
 
 Note: joining with `join_game` after the game has started is refused with
 `game_already_started`, only rejoins with a valid token work afterwards.
@@ -70,9 +78,16 @@ leave. Players who (re-)join while the host is already gone also receive
 
 The admin can come back (e.g. after a page refresh): `register_as_admin` takes over
 the registration when the previously registered admin's connection is gone (only a
-still-connected admin blocks registration with `already_registered_as_admin`). After
-a successful (re-)registration the server emits `admin_reconnected` to the game room,
-so clients can remove their "host left" hints.
+still-connected admin blocks registration with `already_registered_as_admin`). The
+`registered_as_admin`-payload contains the full game state (`game.started`,
+`game.current_question`), the current player list, `time_left` (the remaining answer
+time when a question is currently being answered, otherwise `null`),
+`player_scores` (the totals accumulated so far, without the open question's
+contributions - those are added once the results screen is shown) and `answer_count`
+(answers on the open question, otherwise `null`), so a returning admin client can
+jump straight into the running game - timer and scoreboard included - instead of the
+lobby. After a successful (re-)registration the server emits `admin_reconnected` to
+the game room, so clients can remove their "host left" hints.
 
 The payloads of both `joined_game` and `rejoined_game` contain the `game_mode`
 of the game. Clients should take it from there and not fetch it via a separate

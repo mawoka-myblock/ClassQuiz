@@ -100,6 +100,18 @@ SPDX-License-Identifier: MPL-2.0
 		answer_results = undefined;
 		host_available = true;
 		confirming_leave = false;
+		scored_through = -1;
+	};
+
+	let scored_through = $state(-1);
+	const accumulate_scores = (data: AnswerReturnData[], question_index?: number) => {
+		if (typeof question_index !== 'number' || question_index <= scored_through) {
+			return;
+		}
+		for (const result of data) {
+			scores[result.username] = (scores[result.username] ?? 0) + (result.score ?? 0);
+		}
+		scored_through = question_index;
 	};
 
 	socket.on('connect', () => {
@@ -195,20 +207,18 @@ SPDX-License-Identifier: MPL-2.0
 		gameMeta.started = true;
 	});
 
-	socket.on('question_results', (data: AnswerReturnData[]) => {
+	socket.on('question_results', (data: AnswerReturnData[], question_index?: number) => {
 		restart();
+		accumulate_scores(data, question_index);
 		answer_results = data;
 	});
 
-	// Results of questions that happened before a (re-)join. Only used to keep
-	// the running score total correct - they must not touch the screen.
-	socket.on('score_sync', (data: AnswerReturnData[]) => {
+
+	socket.on('score_sync', (data: AnswerReturnData[], question_index?: number) => {
 		if (!Array.isArray(data)) {
 			return;
 		}
-		for (const result of data) {
-			scores[result.username] = (scores[result.username] ?? 0) + (result.score ?? 0);
-		}
+		accumulate_scores(data, question_index);
 	});
 
 	socket.on('username_already_exists', () => {
@@ -237,7 +247,7 @@ SPDX-License-Identifier: MPL-2.0
 		}
 		scores = rebuilt;
 		Cookies.remove('joined_game');
-		wakelock?.release()
+		wakelock?.release();
 	});
 
 	socket.on('solutions', (data: QuestionType) => {
@@ -320,12 +330,12 @@ SPDX-License-Identifier: MPL-2.0
 					<h2 class="text-center text-3xl mb-8">{$t('words.result', { count: 2 })}</h2>
 				</div>
 				{#key unique}
-					<KahootResults {username} question_results={answer_results} bind:scores />
+					<KahootResults {username} question_results={answer_results} {scores} />
 				{/key}
 			{/if}
 		{/if}
 	</div>
-	{#if gameData !== undefined && !host_available && JSON.stringify(final_results) === JSON.stringify([null])}
+	{#if gameData !== undefined && !host_available && JSON.stringify(final_results) === JSON.stringify( [null] )}
 		<!-- Only shown while the host is unreachable: explains the situation and
 			offers the way out. The confirm step prevents accidental leaves. -->
 		<div class="fixed bottom-0 left-0 right-0 z-50 bg-black/80 text-white p-3">
@@ -340,7 +350,9 @@ SPDX-License-Identifier: MPL-2.0
 				<div class="flex justify-center items-center gap-3">
 					<span>{$t('play_page.leave_confirm')}</span>
 					<GrayButton onclick={leave_game}>{$t('words.leave_game')}</GrayButton>
-					<GrayButton onclick={() => (confirming_leave = false)}>{$t('words.stay')}</GrayButton>
+					<GrayButton onclick={() => (confirming_leave = false)}
+						>{$t('words.stay')}</GrayButton
+					>
 				</div>
 			{/if}
 		</div>

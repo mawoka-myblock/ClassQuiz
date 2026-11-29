@@ -5,6 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { getLocalization } from '$lib/i18n';
 	import { socket } from './socket';
 	import { QuizQuestionType } from '$lib/quiz_types';
@@ -19,6 +20,12 @@ SPDX-License-Identifier: MPL-2.0
 
 	let final_results_clicked = $state(false);
 	let timer_interval: NodeJS.Timeout;
+
+	onMount(() => {
+		if (game_state.timer_res !== undefined && game_state.timer_res !== '0') {
+			timer(game_state.timer_res);
+		}
+	});
 
 	interface Props {
 		game_token: string;
@@ -52,6 +59,13 @@ SPDX-License-Identifier: MPL-2.0
 		final_results_clicked = true;
 		game_state.timer_res = '0';
 		game_state.final_results = data;
+		const rebuilt: Record<string, number> = {};
+		for (const answers of Object.values(data)) {
+			for (const answer of answers as Array<{username: string, score: number}>) {
+				rebuilt[answer.username] = (rebuilt[answer.username] ?? 0) + (answer.score ?? 0);
+			}
+		}
+		game_state.player_scores = rebuilt;
 	});
 
 	socket.on('everyone_answered', (_) => {

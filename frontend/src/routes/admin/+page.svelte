@@ -23,8 +23,6 @@ SPDX-License-Identifier: MPL-2.0
 
 	navbarVisible.visible = false;
 
-
-
 	const { t } = getLocalization();
 
 	// let gameData = {
@@ -108,7 +106,7 @@ SPDX-License-Identifier: MPL-2.0
 	let success = $state(false);
 	let dataexport_download_a = $state();
 	let warnToLeave = true;
-	let export_token: string|undefined = $state(undefined);
+	let export_token: string | undefined = $state(undefined);
 	let wakelock: undefined | WakeLockSentinel = $state();
 
 	const socket_game_controls: SocketGameControls = new SocketGameControls(socket);
@@ -139,11 +137,38 @@ SPDX-License-Identifier: MPL-2.0
 		const session_id = d.session_id;
 	});
 
-	socket.on('registered_as_admin', (data: {game_id: string, game: PlayGame}) => {
-		game_state.quiz_data = data['game'];
-		console.log(game_state.quiz_data);
-		success = true;
-	});
+	socket.on(
+		'registered_as_admin',
+		(data: {
+			game_id: string;
+			game: PlayGame;
+			players?: Player[];
+			time_left?: number | null;
+			player_scores?: Record<string, number>;
+			answer_count?: number | null;
+		}) => {
+			game_state.quiz_data = data['game'];
+			if (data.game.started) {
+				game_state.game_started = true;
+				game_state.selected_question = data.game.current_question;
+				game_state.shown_question_now = data.game.current_question;
+				game_state.timer_res =
+					data.time_left !== null && data.time_left !== undefined
+						? String(data.time_left)
+						: '0';
+			}
+			if (data.players) {
+				game_state.players = data.players;
+			}
+			if (data.player_scores) {
+				game_state.player_scores = data.player_scores;
+			}
+			if (typeof data.answer_count === 'number') {
+				game_state.answer_count = data.answer_count;
+			}
+			success = true;
+		}
+	);
 	socket.on('player_joined', (int_data: Player) => {
 		game_state.players = [...game_state.players, int_data];
 	});
@@ -160,7 +185,7 @@ SPDX-License-Identifier: MPL-2.0
 		game_state.game_started = true;
 	});
 
-	socket.on('control_visibility', (data: {visible: boolean}) => {
+	socket.on('control_visibility', (data: { visible: boolean }) => {
 		game_state.control_visible = data.visible;
 	});
 
