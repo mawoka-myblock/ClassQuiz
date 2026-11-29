@@ -85,7 +85,7 @@ async def import_quiz(quiz_id: str, user: User) -> Quiz | int:
             QuizQuestion(
                 question=bleach.clean(q.question, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True),
                 answers=answers,
-                time=str(q.time / 1000),
+                time=str(round(q.time / 1000)),
                 image=image,
             ).model_dump()
         )
