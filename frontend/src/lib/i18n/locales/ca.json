@@ -43,7 +43,7 @@
         "next": "Següent",
         "totp": "Totp (contrasenya d'un ús basada en el temps)",
         "score": "Puntuació",
-        "analytics": "Estadístiques",
+        "analytics": "Analítica",
         "no": "no",
         "speed": "Velocitat",
         "backup_code": "Codi de recuperació",
@@ -258,7 +258,7 @@
         "upload_file_ending": "Puja el fitxer que acaba en .cqa o .xlsx"
     },
     "edit_page": {
-        "success_update_title": "El qüestionari s'ha actualitzat!",
+        "success_update_title": "El qüestionari s'ha actualitzat.",
         "success_update_body": "Ningú s'espera la InQuizisió!"
     },
     "create_page": {
