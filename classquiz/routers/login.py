@@ -6,6 +6,7 @@
 import base64
 import enum
 import os
+import secrets
 import urllib.parse
 import uuid
 
@@ -134,6 +135,10 @@ async def start_login(data: StartLoginInput):
             step_2.add(StartLoginResponseTypes.TOTP)
         else:
             step_1.add(StartLoginResponseTypes.TOTP)
+    if len(step_1) == 0:
+        # No password to pair with (e.g. an OAuth-only account): the remaining
+        # factors are the first and only step.
+        step_1, step_2 = step_2, set()
     login_session = LoginSession(
         step_1=step_1,
         step_2=step_2,
@@ -150,63 +155,103 @@ class StepInput(BaseModel):
     data: str | dict
 
 
+# Guessing limits. An attempt is counted before it is checked, so requests sent
+# at the same moment can't share one allowance.
+# * A login session allows a few attempts, then it is dropped.
+# * TOTP codes also count per account: a 6-digit code can be guessed online.
+#   When the account needs a password, a code can only be tried after the
+#   correct password, so a stranger can't use this counter to lock the owner out.
+#   Passkeys aren't counted per account, as a signature can't be guessed.
+MAX_ATTEMPTS_PER_SESSION = 5
+MAX_TOTP_ATTEMPTS_PER_USER = 10
+TOTP_ATTEMPT_WINDOW_SECONDS = 15 * 60
+
+
+async def _count_attempt(key: str, window_seconds: int) -> int:
+    async with redis.pipeline(transaction=True) as pipe:
+        # SET NX + INCR: the window starts with the first attempt.
+        pipe.set(key, 0, ex=window_seconds, nx=True)
+        pipe.incr(key)
+        results = await pipe.execute()
+    return int(results[1])
+
+
+async def _finish_login(session_id: str, user: User, request: Request, response: Response):
+    # A login session (and its WebAuthn challenge) may complete only once.
+    if not await redis.delete(f"login_session:{session_id}"):
+        raise HTTPException(401, detail="wrong credentials")
+    await redis.delete(f"login_totp_attempts:{user.id.hex}", f"login_session:{session_id}:attempts")
+    return await log_user_in(user, request, response)
+
+
+async def _factor_succeeded(
+    step_id: int, session_id: str, login_session: LoginSession, user: User, request: Request, response: Response
+):
+    """Advance the login state machine after a factor was verified.
+
+    Step 1 either finishes the login (no second step configured) or records that
+    the first step succeeded. Step 2 finishes the login only if step 1 already
+    succeeded in this same login session.
+    """
+    if step_id == 1:
+        if len(login_session.step_2) == 0:
+            return await _finish_login(session_id, user, request, response)
+        login_session.step1_success = True
+        await redis.set(f"login_session:{session_id}", login_session.model_dump_json(), ex=600)
+        return Response(status_code=202)
+    if login_session.step1_success is not True:
+        raise HTTPException(401, detail="step 1 not completed")
+    return await _finish_login(session_id, user, request, response)
+
+
 @router.post("/step/{step_id}")
 async def step_1_endpoint(session_id: str, data: StepInput, request: Request, response: Response, step_id: int):
-    if step_id < 0 or step_id > 2:
+    if step_id < 1 or step_id > 2:
         raise HTTPException(status_code=401)
     redis_res = await redis.get(f"login_session:{session_id}")
     if redis_res is None:
         raise HTTPException(401, detail="wrong credentials")
     login_session = LoginSession.model_validate_json(redis_res)
+    if step_id == 2 and login_session.step1_success is not True:
+        raise HTTPException(401, detail="step 1 not completed")
 
     if step_id == 1:
         if data.auth_type not in {*login_session.step_1, StartLoginResponseTypes.BACKUP}:
             print("AUTH_TYPE not in data")
             raise HTTPException(401)
-    elif step_id == 2:
-        if data.auth_type not in login_session.step_2:
-            print("AUTH_TYPE not in data")
-            raise HTTPException(401)
-    else:
-        print("unknown step")
+    elif data.auth_type not in login_session.step_2:
+        print("AUTH_TYPE not in data")
         raise HTTPException(401)
     user = await User.objects.select_related("fidocredentialss").get_or_none(id=uuid.UUID(login_session.user_id))
+    if user is None:
+        raise HTTPException(401, detail="wrong credentials")
+    if await _count_attempt(f"login_session:{session_id}:attempts", 600) > MAX_ATTEMPTS_PER_SESSION:
+        await redis.delete(f"login_session:{session_id}")
+        raise HTTPException(401, detail="wrong credentials")
     if data.auth_type == StartLoginResponseTypes.PASSWORD:
-        if verify_password(data.data, user.password):
-            if len(login_session.step_2) == 0 or (step_id == 2 and login_session.step1_success is True):
-                return await log_user_in(user, request, response)
-            else:
-                login_session.step1_success = True
-                await redis.set(f"login_session:{session_id}", login_session.model_dump_json(), ex=600)
-                return Response(status_code=202)
+        if isinstance(data.data, str) and verify_password(data.data, user.password):
+            return await _factor_succeeded(step_id, session_id, login_session, user, request, response)
         else:
             print("Wrong Password")
             raise HTTPException(401, detail="wrong credentials")
     elif data.auth_type == StartLoginResponseTypes.PASSKEY:
-        res = verify_webauthn(data=data.data, fidocredentialss=user.fidocredentialss, login_session=login_session)
-        if res is True:
-            if len(login_session.step_2) == 0 or (step_id == 2 and login_session.step1_success is True):
-                return await log_user_in(user, request, response)
-            else:
-                login_session.step1_success = True
-                await redis.set(f"login_session:{session_id}", login_session.model_dump_json(), ex=600)
-                return Response(status_code=202)
-        else:
-            raise HTTPException(401, detail="webauthn failed")
+        verify_webauthn(data=data.data, fidocredentialss=user.fidocredentialss, login_session=login_session)
+        return await _factor_succeeded(step_id, session_id, login_session, user, request, response)
     elif data.auth_type == StartLoginResponseTypes.BACKUP:
-        if user.backup_code == data.data:
+        # A backup code replaces every other factor, so it is only valid as step 1.
+        if step_id == 1 and isinstance(data.data, str) and secrets.compare_digest(user.backup_code, data.data):
             user.backup_code = os.urandom(32).hex()
             await user.update()
-            return await log_user_in(user, request, response)
+            return await _finish_login(session_id, user, request, response)
         else:
             print("Wrong Backup-Code")
             raise HTTPException(status_code=401)
     elif data.auth_type == StartLoginResponseTypes.TOTP:
-        if step_id == 1 and user.require_password:
-            print("TOTP can't be step 1")
-            raise HTTPException(401)
+        attempts = await _count_attempt(f"login_totp_attempts:{user.id.hex}", TOTP_ATTEMPT_WINDOW_SECONDS)
+        if attempts > MAX_TOTP_ATTEMPTS_PER_USER:
+            raise HTTPException(429, detail="too many attempts, try again later")
         totp = pyotp.TOTP(user.totp_secret)
-        if totp.verify(data.data):
-            return await log_user_in(user, request, response)
+        if isinstance(data.data, str) and totp.verify(data.data):
+            return await _factor_succeeded(step_id, session_id, login_session, user, request, response)
         else:
             raise HTTPException(401, detail="totp wrong")
