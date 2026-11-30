@@ -11,10 +11,9 @@ from datetime import datetime
 import bleach
 from aiohttp import ClientSession
 
-from classquiz.config import settings, storage, meilisearch, ALLOWED_TAGS_FOR_QUIZ, arq
+from classquiz.config import settings, storage, ALLOWED_TAGS_FOR_QUIZ, arq
 from classquiz.db.models import Quiz, ABCDQuizAnswer, QuizQuestion, User, StorageItem
 from classquiz.kahoot_importer.get import get as get_quiz
-from classquiz.helpers import get_meili_data
 
 settings = settings()
 
@@ -59,8 +58,6 @@ async def import_quiz(quiz_id: str, user: User) -> Quiz | int:
         return quiz
     quiz_questions: list[dict] = []
     new_quiz_id = uuid.uuid4()
-    meilisearch.delete_index(settings.meilisearch_index)
-    meilisearch.create_index(settings.meilisearch_index)
     uploaded_images: list[StorageItem] = []
 
     for q in quiz.kahoot.questions:
@@ -110,7 +107,7 @@ async def import_quiz(quiz_id: str, user: User) -> Quiz | int:
         cover_image=cover,
         kahoot_id=uuid.UUID(kahoot_quiz_id),
     )
-    meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz_data)])
+    # Imported quizzes start private; the editor indexes them if the owner publishes them.
     await quiz_data.save()
     for img in uploaded_images:
         await quiz_data.storageitems.add(img)
