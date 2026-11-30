@@ -189,7 +189,8 @@ class ResetPassword(BaseModel):
 
 @router.post("/reset-password")
 async def reset_password_with_token(reset_password: ResetPassword, response: Response):
-    redis_res = await redis.get(f"reset_passwd:{reset_password.token}")
+    # GETDEL: a reset link works exactly once.
+    redis_res = await redis.getdel(f"reset_passwd:{reset_password.token}")
     if redis_res is None:
         raise HTTPException(status_code=400, detail="Invalid token")
     user = await User.objects.filter(id=uuid.UUID(redis_res)).get_or_none()
