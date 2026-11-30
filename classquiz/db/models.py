@@ -411,7 +411,8 @@ class PlayGame(BaseModel):
 
     def to_player_data(self) -> dict:
         return {
-            **json.loads(self.model_dump_json(exclude={"quiz_id", "questions", "user_id"})),
+            # "translations" holds every question in the other languages, with the solutions.
+            **json.loads(self.model_dump_json(exclude={"quiz_id", "questions", "translations", "user_id"})),
             "question_count": len(self.questions),
         }
 

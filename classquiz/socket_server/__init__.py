@@ -21,7 +21,9 @@ from classquiz.db.models import (
     GamePlayer,
     GameSession,
     PlayGame,
+    QuizQuestion,
     QuizQuestionType,
+    VotingQuizAnswer,
 )
 from classquiz.socket_server.export_helpers import save_quiz_to_storage
 from classquiz.socket_server.helpers import (
@@ -37,6 +39,7 @@ from .models import (
     KickPlayerInput,
     RegisterAsAdminData,
     RejoinGameData,
+    ReturnQuestion,
     SubmitAnswerData,
 )
 
@@ -78,6 +81,17 @@ async def set_answer(game_pin: str, q_index: int, data: AnswerData) -> int:
     return answer_count
 
 
+def question_for_players(question: QuizQuestion) -> dict:
+    """A question as the players may see it: without its solutions."""
+    data = question.model_dump()
+    if question.type == QuizQuestionType.VOTING:
+        data["answers"] = [VotingQuizAnswer(**answer) for answer in data["answers"]]
+    elif question.type == QuizQuestionType.TEXT:
+        # The answers of a text question are the accepted solutions. Players only get an input field.
+        data["answers"] = []
+    return ReturnQuestion(**data).model_dump(mode="json")
+
+
 def build_question_payload(game_data: PlayGame, question_number: int) -> dict:
     question = game_data.questions[int(question_number)]
     order_q_order = []
@@ -94,11 +108,11 @@ def build_question_payload(game_data: PlayGame, question_number: int) -> dict:
             tls = qs[question_number]
             if question.type == QuizQuestionType.ORDER:
                 tls.answers = [tls.answers[i] for i in order_q_order]
-            translations[lng] = tls.model_dump(mode="json")
+            translations[lng] = question_for_players(tls)
 
     return {
         "question_index": question_number,
-        "question": question.model_dump(mode="json"),
+        "question": question_for_players(question),
         "question_translations": translations if len(translations) != 0 else None,
     }
 

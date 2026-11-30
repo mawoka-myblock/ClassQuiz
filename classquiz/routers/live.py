@@ -22,8 +22,7 @@ from classquiz.db.models import (
     AnswerDataList,
 )
 from classquiz.auth import check_api_key
-from classquiz.socket_server import sio
-from classquiz.socket_server.models import ReturnQuestion
+from classquiz.socket_server import build_question_payload, sio
 
 settings = settings()
 
@@ -193,16 +192,7 @@ async def set_next_question(game_pin: str, question_number: int, api_key: str):
         raise HTTPException(status_code=404, detail="Game not found or API key not found")
     game_data.current_question = question_number
     await redis.set(f"game:{game_pin}", game_data.model_dump_json(), ex=18000)
-    await sio.emit(
-        "set_question_number",
-        {
-            "question_index": question_number,
-            "question": ReturnQuestion(
-                **game_data.model_dump(include={"questions"})["questions"][question_number]
-            ).model_dump(),
-        },
-        room=game_pin,
-    )
+    await sio.emit("set_question_number", build_question_payload(game_data, question_number), room=game_pin)
 
 
 @router.get("/scores")
