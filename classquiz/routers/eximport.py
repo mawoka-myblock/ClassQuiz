@@ -20,6 +20,7 @@ from classquiz.db.models import Quiz, User, StorageItem, QuizQuestionType, QuizQ
 from classquiz.helpers import sanitize_quiz_dict
 import gzip
 import urllib.parse
+import zlib
 import magic
 
 from classquiz.db.models import clean_quiz_colors
@@ -29,6 +30,32 @@ settings = settings()
 quiz_delimiter = b"\xc7\xc7\xc7\x00"
 image_delimiter = b"\xc6\xc6\xc6\x00"
 image_index_delimiter = b"\xc5\xc5\x00"
+
+# The quiz part of an export is JSON text without the images; a real one is a few
+# kilobytes. The limits stop a small file from unpacking into hundreds of megabytes.
+MAX_UNPACKED_QUIZ_BYTES = 2 * 1024 * 1024
+MAX_IMPORTED_QUESTIONS = 1000
+
+
+def unpack_quiz(data: bytes) -> dict:
+    decompressor = zlib.decompressobj(wbits=31)  # gzip
+    try:
+        unpacked = decompressor.decompress(data, MAX_UNPACKED_QUIZ_BYTES)
+    except zlib.error:
+        raise HTTPException(status_code=400, detail="Not a ClassQuiz export")
+    if decompressor.unconsumed_tail:
+        raise HTTPException(status_code=413, detail="Quiz too large")
+    if not decompressor.eof:
+        raise HTTPException(status_code=400, detail="Not a ClassQuiz export")
+    try:
+        quiz_dict = json.loads(unpacked.decode("utf-8"))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Not a ClassQuiz export")
+    if not isinstance(quiz_dict, dict) or not isinstance(quiz_dict.get("questions"), list):
+        raise HTTPException(status_code=400, detail="Not a ClassQuiz export")
+    if len(quiz_dict["questions"]) > MAX_IMPORTED_QUESTIONS:
+        raise HTTPException(status_code=413, detail="Quiz too large")
+    return quiz_dict
 
 
 class UUIDEncoder(json.JSONEncoder):
@@ -90,9 +117,11 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
     if user.storage_used > settings.free_storage_limit:
         raise HTTPException(status_code=409, detail="Storage limit reached")
     data = await file.read()
-    [split_data, images] = data.split(quiz_delimiter)
-    decompressed_quiz = gzip.decompress(split_data)
-    quiz_dict = json.loads(decompressed_quiz.decode("utf-8"))
+    try:
+        [split_data, images] = data.split(quiz_delimiter, 1)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Not a ClassQuiz export")
+    quiz_dict = unpack_quiz(split_data)
     clean_quiz_colors(quiz_dict)
     image_splits = images.split(image_delimiter)
     quiz_id = uuid.uuid4()
