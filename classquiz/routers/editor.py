@@ -69,7 +69,7 @@ async def init_editor(edit: bool, quiz_id: Optional[UUID] = None, user: User = D
         raise HTTPException(status_code=400, detail="Edit can't be true if quiz_id is None")
     if quiz_id is None:
         quiz_id = uuid.uuid4()
-    edit_id = os.urandom(4).hex()
+    edit_id = os.urandom(16).hex()  # bearer token for /finish: must not be guessable
     await redis.sadd("edit_sessions", edit_id)
     await redis.set(
         f"edit_session:{edit_id}",
