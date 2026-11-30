@@ -458,6 +458,8 @@ async def get_export_token(sid: str):
     results = await generate_final_results(game_data, session["game_pin"])
     token = os.urandom(32).hex()
     await redis.set(f"export_token:{token}", json.dumps(results), ex=7200)
+    # The token is only valid for the game it was issued for (see export_quiz_answers).
+    await redis.set(f"export_token:{token}:room", session["game_pin"], ex=7200)
     await sio.emit("export_token", token, room=sid)
 
 

@@ -231,6 +231,10 @@ async def export_quiz_answers(export_token: str, game_pin: str):
     data = await redis.get(f"export_token:{export_token}")
     if data is None:
         raise HTTPException(status_code=404, detail="export token not found")
+    # The names, scores and custom fields below are read by game_pin, so it has to
+    # be the game this token was issued for.
+    if await redis.get(f"export_token:{export_token}:room") != game_pin:
+        raise HTTPException(status_code=404, detail="export token not found")
     data = json.loads(data)
     data2 = await redis.get(f"game:{game_pin}")
     game_data = PlayGame.model_validate_json(data2)
@@ -247,7 +251,7 @@ async def export_quiz_answers(export_token: str, game_pin: str):
     def iter_file():
         yield from spreadsheet
 
-    await redis.delete(f"export_token:{export_token}")
+    await redis.delete(f"export_token:{export_token}", f"export_token:{export_token}:room")
     return StreamingResponse(
         iter_file(),
         media_type="application/vnd.ms-excel",
