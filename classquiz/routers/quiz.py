@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError, BaseModel
 
-from classquiz.auth import get_current_user
+from classquiz.auth import get_current_user, get_current_user_optional
 from classquiz.config import redis, settings, storage, meilisearch
 from classquiz.db.models import Quiz, QuizMetaTranslation, User, PlayGame, GameInLobby, QuizQuestion, QuizQuestionType
 from classquiz.helpers.box_controller import generate_code
@@ -66,8 +66,12 @@ class PublicQuizResponse(Quiz.get_pydantic(exclude={"questions"})):
 
 
 @router.get("/get/public/{quiz_id}")
-async def get_public_quiz(quiz_id: uuid.UUID):
+async def get_public_quiz(quiz_id: uuid.UUID, user: User | None = Depends(get_current_user_optional)):
     quiz = await Quiz.objects.select_related("user_id").get_or_none(id=quiz_id)
+    # The response includes the solutions, so a private quiz is only returned to
+    # its owner. Everyone else gets the same 404 as for a quiz that doesn't exist.
+    if quiz is not None and not quiz.public and (user is None or quiz.user_id.id != user.id):
+        quiz = None
     if quiz is None:
         return JSONResponse(status_code=404, content={"detail": "quiz not found"})
     else:

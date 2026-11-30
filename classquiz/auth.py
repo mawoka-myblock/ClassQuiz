@@ -154,7 +154,12 @@ async def get_admin_user(token: str = Depends(oauth2_scheme)) -> User:
         raise credentials_exception
 
 
-async def get_current_user_optional(token: str = Depends(oauth2_scheme)) -> User | None:
+oauth2_scheme_optional = OAuth2PasswordBearerWithCookie(tokenUrl="/api/v1/users/token/cookie", auto_error=False)
+
+
+async def get_current_user_optional(token: str | None = Depends(oauth2_scheme_optional)) -> User | None:
+    if token is None:
+        return None
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
         email: str = payload.get("sub")

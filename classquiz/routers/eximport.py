@@ -39,12 +39,19 @@ class UUIDEncoder(json.JSONEncoder):
         return json.JSONEncoder.default(self, obj)
 
 
-@router.get("/{quiz_id}")
-async def export_quiz(quiz_id: uuid.UUID, _: User = Depends(get_current_user)):
+async def get_exportable_quiz(quiz_id: uuid.UUID, user: User) -> Quiz:
+    """An export contains the solutions: only for the owner, or for anyone if the quiz is public."""
     try:
-        quiz: Quiz = await Quiz.objects.filter(Quiz.id == quiz_id).first()
+        return await Quiz.objects.filter(
+            (Quiz.id == quiz_id) & ((Quiz.user_id.id == user.id) | (Quiz.public == True))  # noqa: E712
+        ).first()
     except ormar.exceptions.NoMatch:
         raise HTTPException(status_code=404, detail="Quiz not found")
+
+
+@router.get("/{quiz_id}")
+async def export_quiz(quiz_id: uuid.UUID, user: User = Depends(get_current_user)):
+    quiz = await get_exportable_quiz(quiz_id, user)
     image_urls = {}
     for i, question in enumerate(quiz.questions):
         if question["image"] is None:
@@ -147,11 +154,8 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
 
 
 @router.get("/excel/{quiz_id}")
-async def export_quiz_as_excel(quiz_id: uuid.UUID, _: User = Depends(get_current_user)):
-    try:
-        quiz: Quiz = await Quiz.objects.filter(Quiz.id == quiz_id).first()
-    except ormar.exceptions.NoMatch:
-        raise HTTPException(status_code=404, detail="Quiz not found")
+async def export_quiz_as_excel(quiz_id: uuid.UUID, user: User = Depends(get_current_user)):
+    quiz = await get_exportable_quiz(quiz_id, user)
     storage = io.BytesIO()
     workbook = xlsxwriter.Workbook(storage, {"in_memory": True})
     ws = workbook.add_worksheet()
