@@ -186,7 +186,8 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
 async def export_quiz_as_excel(quiz_id: uuid.UUID, user: User = Depends(get_current_user)):
     quiz = await get_exportable_quiz(quiz_id, user)
     storage = io.BytesIO()
-    workbook = xlsxwriter.Workbook(storage, {"in_memory": True})
+    # Quiz text is written by users: never let the spreadsheet turn it into formulas or links.
+    workbook = xlsxwriter.Workbook(storage, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
     ws = workbook.add_worksheet()
     ws.name = "Main"
     ws.write(4, 1, "Title")

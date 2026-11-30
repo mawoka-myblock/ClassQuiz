@@ -48,7 +48,8 @@ async def generate_spreadsheet(
     player_scores: dict[str, Any],
 ) -> BytesIO:
     storage = BytesIO()
-    workbook = xlsxwriter.Workbook(storage, {"in_memory": True})
+    # Names and answers are typed by players: never let the spreadsheet turn them into formulas or links.
+    workbook = xlsxwriter.Workbook(storage, {"in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
     player_worksheet = workbook.add_worksheet()
     player_worksheet.name = "Players"
     _ = player_worksheet.write(0, 0, "Username")
