@@ -31,9 +31,19 @@ SPDX-License-Identifier: MPL-2.0
 		game_token: string;
 		bg_color: string;
 		game_state: IGameState;
+		selected_language?: string;
+		available_languages?: string[];
+		show_final_results: boolean
 	}
 
-	let { game_token, bg_color, game_state = $bindable() }: Props = $props();
+	let {
+		game_token,
+		bg_color,
+		game_state = $bindable(),
+		selected_language = $bindable(),
+		available_languages,
+		show_final_results
+	}: Props = $props();
 
 	socket.on('get_question_results', () => {
 		console.log('get_question_results');
@@ -61,7 +71,7 @@ SPDX-License-Identifier: MPL-2.0
 		game_state.final_results = data;
 		const rebuilt: Record<string, number> = {};
 		for (const answers of Object.values(data)) {
-			for (const answer of answers as Array<{username: string, score: number}>) {
+			for (const answer of answers as Array<{ username: string; score: number }>) {
 				rebuilt[answer.username] = (rebuilt[answer.username] ?? 0) + (answer.score ?? 0);
 			}
 		}
@@ -98,8 +108,15 @@ SPDX-License-Identifier: MPL-2.0
 	const socket_game_controls: SocketGameControls = new SocketGameControls(socket);
 </script>
 
-{#if game_state.control_visible}
-	<Controls {bg_color} {socket_game_controls} {game_token} bind:game_state />
+{#if game_state.control_visible && !show_final_results}
+	<Controls
+		{bg_color}
+		{socket_game_controls}
+		{game_token}
+		bind:game_state
+		bind:selected_language
+		{available_languages}
+	/>
 {/if}
 {#if game_state.timer_res !== '0' && game_state.selected_question >= 0}
 	<span
@@ -133,11 +150,23 @@ SPDX-License-Identifier: MPL-2.0
 				timer_res={game_state.timer_res}
 				answer_count={game_state.answer_count}
 				{default_colors}
+				{selected_language}
 			/>
 		{/if}
 	{/if}
 	<br />
 	{#if game_state.timer_res === '0' && JSON.stringify(game_state.final_results) === JSON.stringify( [null] ) && game_state.quiz_data.questions[game_state.selected_question].type !== QuizQuestionType.SLIDE && game_state.question_results !== null && game_state.quiz_data.questions[game_state.selected_question]?.hide_results !== true}
+		{@const translations = (() => {
+			if (!game_state.quiz_data.translations) {
+				return undefined;
+			}
+			const questionTranslations: { [lng: string]: Question } = {};
+			for (const lng in game_state.quiz_data.translations) {
+				questionTranslations[lng] =
+					game_state.quiz_data.translations[lng][game_state.selected_question];
+			}
+			return questionTranslations;
+		})()}
 		{#if game_state.question_results === undefined}
 			{#if !final_results_clicked}
 				<div class="w-full flex justify-center">
@@ -151,6 +180,8 @@ SPDX-License-Identifier: MPL-2.0
 				<c.default
 					data={game_state.question_results}
 					question={game_state.quiz_data.questions[game_state.selected_question]}
+					{selected_language}
+					{translations}
 				/>
 			{/await}
 		{:else}
@@ -161,6 +192,8 @@ SPDX-License-Identifier: MPL-2.0
 					bind:data={game_state.player_scores}
 					question={game_state.quiz_data.questions[game_state.selected_question]}
 					new_data={game_state.question_results}
+					{selected_language}
+					{translations}
 				/>
 			{/await}
 		{/if}

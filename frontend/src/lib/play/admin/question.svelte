@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <script lang="ts">
 	import { QuizQuestionType } from '$lib/quiz_types';
-	import type { QuizData } from '$lib/quiz_types';
+	import type { PlayGame } from '$lib/quiz_types';
 	import { get_foreground_color } from '$lib/helpers.js';
 	import { kahoot_icons } from '$lib/play/kahoot_mode_assets/kahoot_icons.js';
 	import CircularTimer from '$lib/play/circular_progress.svelte';
@@ -14,11 +14,12 @@ SPDX-License-Identifier: MPL-2.0
 	import { getLocalization } from '$lib/i18n';
 
 	interface Props {
-		quiz_data: QuizData;
+		quiz_data: PlayGame;
 		selected_question: number;
 		timer_res: string;
 		answer_count: number;
 		default_colors: string[];
+		selected_language?: string;
 	}
 
 	let {
@@ -26,7 +27,8 @@ SPDX-License-Identifier: MPL-2.0
 		selected_question,
 		timer_res = $bindable(),
 		answer_count,
-		default_colors
+		default_colors,
+		selected_language
 	}: Props = $props();
 
 	const { t } = getLocalization();
@@ -47,7 +49,8 @@ SPDX-License-Identifier: MPL-2.0
 
 <div class="flex flex-col justify-center w-screen h-1/6">
 	<h1 class="text-6xl text-center">
-		{@html quiz_data.questions[selected_question].question}
+		{@html quiz_data.translations?.[selected_language ?? 'unknown']?.[selected_question]
+			.question ?? quiz_data.questions[selected_question].question}
 	</h1>
 	<div class="grid grid-cols-3 my-2 relative">
 		<span></span>
@@ -61,7 +64,9 @@ SPDX-License-Identifier: MPL-2.0
 			<div
 				class="flex rounded-full absolute right-8 top-2 bg-yellow-400 text-black text-4xl font-bold opacity-80 w-24 h-24 border-2 border-black"
 			>
-				<span class="m-auto">x{quiz_data.questions[selected_question].score_multiplier}</span>
+				<span class="m-auto"
+					>x{quiz_data.questions[selected_question].score_multiplier}</span
+				>
 			</div>
 		{/if}
 	</div>
@@ -94,7 +99,8 @@ SPDX-License-Identifier: MPL-2.0
 				<span
 					class="text-center text-2xl px-2 py-4 w-full"
 					style="color: {get_foreground_color(answer.color ?? default_colors[i])}"
-					>{answer.answer}</span
+					>{quiz_data.translations?.[selected_language ?? 'unknown']?.[selected_question].answers[i]
+							.answer ?? answer.answer}</span
 				>
 				<span class="pl-4 w-10"></span>
 			</div>

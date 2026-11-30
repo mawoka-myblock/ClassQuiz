@@ -34,6 +34,9 @@ export interface PlayGame extends Omit<QuizData, 'likes' | 'dislikes' | 'plays' 
 	current_question: number;
 	custom_field?: string;
 	question_show: boolean;
+	translations?: { [lng: string]: Question[] };
+	meta_translations?: { [lng: string]: { title: string; description: string } };
+	default_language?: string;
 }
 
 export interface PublicQuiz extends QuizData {
@@ -115,7 +118,12 @@ export interface Question {
 }
 
 export type Answers =
-	Answer[] | RangeQuizAnswer | VotingAnswer[] | string | TextQuizAnswer[] | OrderQuizAnswer[];
+	| Answer[]
+	| RangeQuizAnswer
+	| VotingAnswer[]
+	| string
+	| TextQuizAnswer[]
+	| OrderQuizAnswer[];
 
 export interface Answer {
 	right: boolean;

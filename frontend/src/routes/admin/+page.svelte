@@ -31,7 +31,9 @@ SPDX-License-Identifier: MPL-2.0
 
 	interface Props {
 		// };
-		data: any;
+		game_pin: string;
+		game_token: string
+		auto_connect: boolean
 	}
 
 	class GameState implements IGameState {
@@ -103,6 +105,8 @@ SPDX-License-Identifier: MPL-2.0
 	let { auto_connect, game_token } = $state(data);
 	const game_pin = data.game_pin;
 	let errorMessage = $state('');
+	let selected_language: string | undefined = $state();
+	let available_languages: undefined | string[] = $state()
 	let success = $state(false);
 	let dataexport_download_a = $state();
 	let warnToLeave = true;
@@ -148,6 +152,9 @@ SPDX-License-Identifier: MPL-2.0
 			answer_count?: number | null;
 		}) => {
 			game_state.quiz_data = data['game'];
+			available_languages = data.game.meta_translations
+				? Object.keys(data.game.meta_translations)
+				: undefined;
 			if (data.game.started) {
 				game_state.game_started = true;
 				game_state.selected_question = data.game.current_question;
@@ -327,9 +334,10 @@ SPDX-License-Identifier: MPL-2.0
 			bind:game_state
 			{socket_game_controls}
 			cqc_code={page.url.searchParams.get('cqc_code')}
+			bind:selected_language {available_languages}
 		/>
 	{:else}
-		<SomeAdminScreen {game_token} {bg_color} bind:game_state />
+		<SomeAdminScreen {game_token} {bg_color} bind:game_state bind:selected_language {available_languages} {show_final_results} />
 	{/if}
 </div>
 <a

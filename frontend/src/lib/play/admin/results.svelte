@@ -25,9 +25,12 @@ SPDX-License-Identifier: MPL-2.0
 			time_taken: number;
 			score: number;
 		}>;
+		selected_language?: string;
+		translations?: { [lng: string]: Question };
+
 	}
 
-	let { data = $bindable(), question, new_data }: Props = $props();
+	let { data = $bindable(), question, new_data, selected_language, translations }: Props = $props();
 
 	// let data_by_username = {};
 
@@ -125,7 +128,7 @@ SPDX-License-Identifier: MPL-2.0
 	</div>
 	{#if [QuizQuestionType.ABCD, QuizQuestionType.VOTING, QuizQuestionType.TEXT].includes(question.type)}
 		<div class="mt-12">
-			<VotingResults data={new_data} {question} />
+			<VotingResults data={new_data} {question} {selected_language} {translations} />
 		</div>
 	{/if}
 </div>

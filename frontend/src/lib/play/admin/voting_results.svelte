@@ -11,9 +11,11 @@ SPDX-License-Identifier: MPL-2.0
 	interface Props {
 		data: any;
 		question: Question;
+		selected_language?: string;
+		translations?: { [lng: string]: Question };
 	}
 
-	let { data, question }: Props = $props();
+	let { data, question, selected_language, translations }: Props = $props();
 
 	let quiz_answers = [];
 	let quiz_colors = [];
@@ -32,6 +34,8 @@ SPDX-License-Identifier: MPL-2.0
 	for (const i of data) {
 		sorted_data[i.answer] += 1;
 	}
+
+	$inspect(translations, selected_language)
 </script>
 
 <div class="flex justify-center w-full">
@@ -71,7 +75,8 @@ SPDX-License-Identifier: MPL-2.0
 						class:line-through={!answer_correct[i] &&
 							question.type !== QuizQuestionType.VOTING}
 					>
-						{answer}
+						{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+							answer}
 					</p>
 				</div>
 			{/each}

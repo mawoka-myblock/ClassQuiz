@@ -3,13 +3,14 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
+from typing import Any
+from uuid import UUID
+
 import pydantic
 from fastapi import APIRouter
-
-from classquiz.config import settings, meilisearch
-from uuid import UUID
-from typing import Any
 from meilisearch.errors import MeilisearchApiError
+
+from classquiz.config import meilisearch, settings
 from classquiz.helpers import meilisearch_init
 
 settings = settings()

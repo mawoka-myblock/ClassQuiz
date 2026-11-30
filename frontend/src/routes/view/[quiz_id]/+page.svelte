@@ -51,7 +51,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	const available_languages = quiz.meta_translations
 		? Object.keys(quiz.meta_translations)
-		: quiz.meta_translations;
+		: undefined;
 </script>
 
 <svelte:head>

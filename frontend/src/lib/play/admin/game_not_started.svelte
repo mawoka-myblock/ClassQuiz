@@ -11,20 +11,24 @@ SPDX-License-Identifier: MPL-2.0
 	import GrayButton from '$lib/components/buttons/gray.svelte';
 	import { fade } from 'svelte/transition';
 	import { SocketGameControls } from '$lib/play/admin/socket_game_controls.ts';
-	import type { GameState } from '$lib/play/admin/game_state';
+	import type { IGameState } from '$lib/play/admin/game_state';
 
 	interface Props {
 		game_pin: string;
-		game_state: GameState;
+		game_state: IGameState;
 		socket_game_controls: SocketGameControls;
 		cqc_code: string;
+		selected_language?: string;
+		available_languages?: string[];
 	}
 
 	let {
 		game_pin,
 		game_state = $bindable(),
 		socket_game_controls,
-		cqc_code = $bindable()
+		cqc_code = $bindable(),
+		selected_language = $bindable(),
+		available_languages
 	}: Props = $props();
 
 	let fullscreen_open = $state(false);
@@ -38,7 +42,22 @@ SPDX-License-Identifier: MPL-2.0
 
 <div class="w-full h-full">
 	<!-- <AudioPlayer bind:play={play_music} /> -->
-	<div class="grid grid-cols-3 pt-12">
+	<div class="h-12 flex">
+		{#if game_state.quiz_data.default_language}
+			<div class="mx-auto flex p-2">
+				<select
+					bind:value={selected_language}
+					class="h-full w-fit p-2 bg-gray-50 dark:bg-gray-700 rounded-lg mx-auto"
+				>
+					<option value={game_state.quiz_data.default_language}>{game_state.quiz_data.default_language}</option>
+					{#each available_languages as lng}
+						<option value={lng}>{lng}</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
+	</div>
+	<div class="grid grid-cols-3">
 		<!--mt-12 -->
 		<div class="flex justify-center">
 			<p class="m-auto text-2xl">
