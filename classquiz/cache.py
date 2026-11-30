@@ -4,7 +4,6 @@
 
 import uuid
 from json import loads
-from typing import Union
 
 import ormar
 
@@ -20,7 +19,7 @@ def _cache_key(criteria: str, content: str) -> str:
     return f"user_cache:{criteria}:{content}"
 
 
-async def cache_account(criteria: str, content: str) -> Union[User, None]:
+async def cache_account(criteria: str, content: str) -> User | None:
     async def insert_into_redis(usermodel: User, key: str):
         await redis.set(key, usermodel.model_dump_json(), ex=settings.cache_expiry)
 
@@ -57,7 +56,7 @@ async def clear_cache_for_account(user: User):
     )
 
 
-async def get_from_redis(key: str) -> Union[None, User]:
+async def get_from_redis(key: str) -> None | User:
     user = await redis.get(key)
     if user is None:
         return None

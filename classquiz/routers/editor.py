@@ -4,33 +4,38 @@
 
 
 import asyncio
-import uuid
-from typing import Optional
-
-import asyncpg.exceptions
-import bleach
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel
 import html
-
-from classquiz.config import (
-    settings,
-    redis,
-    storage,
-    meilisearch,
-    ALLOWED_TAGS_FOR_QUIZ,
-    arq,
-)
-from classquiz.db.models import Quiz, QuizInput, User, QuizQuestionType, StorageItem, QuizQuestion
-from classquiz.auth import get_current_user
 import os
+import uuid
 from datetime import datetime
 from uuid import UUID
 
+import asyncpg.exceptions
+import bleach
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+
+from classquiz.auth import get_current_user
+from classquiz.config import (
+    ALLOWED_TAGS_FOR_QUIZ,
+    arq,
+    meilisearch,
+    redis,
+    settings,
+    storage,
+)
+from classquiz.db.models import (
+    Quiz,
+    QuizInput,
+    QuizQuestion,
+    QuizQuestionType,
+    StorageItem,
+    User,
+)
 from classquiz.helpers import (
-    get_meili_data,
     check_image_string,
     extract_image_ids_from_quiz,
+    get_meili_data,
 )
 from classquiz.storage.errors import DeletionFailedError
 
@@ -60,7 +65,7 @@ async def delete_images_for_edit_id(edit_id: str):
 
 
 @router.post("/start", response_model=InitEditorResponse)
-async def init_editor(edit: bool, quiz_id: Optional[UUID] = None, user: User = Depends(get_current_user)):
+async def init_editor(edit: bool, quiz_id: UUID | None = None, user: User = Depends(get_current_user)):
     if edit and quiz_id is not None and await Quiz.objects.get_or_none(id=quiz_id, user_id=user.id) is None:
         raise HTTPException(status_code=404, detail="Quiz not found")
     if not edit and quiz_id is not None:

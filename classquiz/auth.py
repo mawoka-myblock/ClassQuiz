@@ -3,15 +3,9 @@
 # SPDX-License-Identifier: MPL-2.0
 
 import uuid
-from datetime import timedelta
-from typing import Dict
-from typing import Optional
-from typing import Union
+from datetime import datetime, timedelta
 
-from fastapi import Depends
-from fastapi import HTTPException
-from fastapi import Request
-from fastapi import status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.openapi.models import OAuthFlows as OAuthFlowsModel
 from fastapi.security import OAuth2
 from fastapi.security.utils import get_authorization_scheme_param
@@ -19,9 +13,8 @@ from jose import JWTError, jwt
 from passlib.hash import argon2
 
 from classquiz.cache import get_cache
-from classquiz.config import settings, redis
-from datetime import datetime
-from classquiz.db.models import User, TokenData, ApiKey
+from classquiz.config import redis, settings
+from classquiz.db.models import ApiKey, TokenData, User
 
 settings = settings()
 
@@ -34,8 +27,8 @@ class OAuth2PasswordBearerWithCookie(OAuth2):
     def __init__(
         self,
         tokenUrl: str,
-        scheme_name: Optional[str] = None,
-        scopes: Optional[Dict[str, str]] = None,
+        scheme_name: str | None = None,
+        scopes: dict[str, str] | None = None,
         auto_error: bool = True,
     ):
         if not scopes:
@@ -43,7 +36,7 @@ class OAuth2PasswordBearerWithCookie(OAuth2):
         flows = OAuthFlowsModel(password={"tokenUrl": tokenUrl, "scopes": scopes})
         super().__init__(flows=flows, scheme_name=scheme_name, auto_error=auto_error)
 
-    async def __call__(self, request: Request) -> Optional[str]:
+    async def __call__(self, request: Request) -> str | None:
         try:
             authorization = request.state.access_token
         except AttributeError:
@@ -74,19 +67,19 @@ def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
 
-async def get_user_from_mail(email: str) -> Union[User, None]:
+async def get_user_from_mail(email: str) -> User | None:
     return await get_cache(criteria="email", content=email)
 
 
-async def get_user_from_username(username: str) -> Union[User, None]:
+async def get_user_from_username(username: str) -> User | None:
     return await get_cache(criteria="username", content=username)
 
 
-async def get_user_from_id(id: str) -> Union[User, None]:
+async def get_user_from_id(id: str) -> User | None:
     return await get_cache(criteria="id", content=id)
 
 
-async def authenticate_user(email: str, password: str) -> Union[User, bool]:
+async def authenticate_user(email: str, password: str) -> User | bool:
     user = await get_user_from_mail(email)
     if not user:
         return False
@@ -95,7 +88,7 @@ async def authenticate_user(email: str, password: str) -> Union[User, bool]:
     return user
 
 
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
+def create_access_token(data: dict, expires_delta: timedelta | None = None):
     to_encode = data.copy()
     if expires_delta:
         expire = datetime.utcnow() + expires_delta

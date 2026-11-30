@@ -3,18 +3,17 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
-from typing import Optional, BinaryIO
+from typing import BinaryIO, Generator
 
 from .local_storage import LocalStorage
 from .s3_storage import S3Storage
-from typing import Generator
 
 
 class Storage:
     def __init__(
         self,
         backend: str,
-        storage_path: Optional[str],
+        storage_path: str | None,
         access_key: str | None = None,
         secret_key: str | None = None,
         bucket_name: str | None = None,
@@ -37,7 +36,10 @@ class Storage:
             if access_key is None or secret_key is None or bucket_name is None or base_url is None:
                 raise ValueError("Not all parameters given")
             self.instance = S3Storage(
-                base_url=base_url, access_key=access_key, secret_key=secret_key, bucket_name=bucket_name
+                base_url=base_url,
+                access_key=access_key,
+                secret_key=secret_key,
+                bucket_name=bucket_name,
             )
 
         else:
@@ -47,11 +49,15 @@ class Storage:
         return self.instance.download(file_name)
 
     async def upload(
-        self, file_name: str, file_data: BinaryIO, mime_type: str | None = None, size: int | None = None
+        self,
+        file_name: str,
+        file_data: BinaryIO,
+        mime_type: str | None = None,
+        size: int | None = None,
     ) -> None:
         return await self.instance.upload(file=file_data, file_name=file_name, mime_type=mime_type, size=size)
 
-    async def delete(self, file_names: [str]) -> None:
+    async def delete(self, file_names: list[str]) -> None:
         return await self.instance.delete(file_names=file_names)
 
     async def get_url(self, file_name: str, expiry: int) -> str:

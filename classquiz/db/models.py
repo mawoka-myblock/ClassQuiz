@@ -9,7 +9,7 @@ import re
 import uuid
 from datetime import datetime
 from enum import Enum
-from typing import Optional, Self
+from typing import Self
 
 import ormar
 from ormar import ReferentialAction
@@ -45,17 +45,18 @@ class User(ormar.Model):
     id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4())
     email: str = ormar.String(unique=True, max_length=100)
     username: str = ormar.String(unique=True, max_length=100)
-    password: Optional[str] = ormar.String(max_length=100, nullable=True)
+    password: str | None = ormar.String(max_length=100, nullable=True)
     verified: bool = ormar.Boolean(default=False)
-    verify_key: str = ormar.String(unique=True, max_length=100, nullable=True)
+    verify_key: str | None = ormar.String(unique=True, max_length=100, nullable=True)
     created_at: datetime = ormar.DateTime(default=datetime.now())
     auth_type: UserAuthTypes = ormar.Enum(enum_class=UserAuthTypes, default=UserAuthTypes.LOCAL)
-    google_uid: Optional[str] = ormar.String(unique=True, max_length=255, nullable=True)
+    google_uid: str | None = ormar.String(unique=True, max_length=255, nullable=True)
     avatar: bytes = ormar.LargeBinary(max_length=25000, represent_as_base64_str=True)
     github_user_id: int | None = ormar.Integer(nullable=True)
     require_password: bool = ormar.Boolean(default=True, nullable=False)
     backup_code: str = ormar.String(max_length=64, min_length=64, nullable=False, default=lambda: os.urandom(32).hex())
-    totp_secret: str = ormar.String(max_length=32, min_length=32, nullable=True, default=None)
+
+    totp_secret: str | None = ormar.String(max_length=32, min_length=32, nullable=True, default=None)
     storage_used: int = ormar.BigInteger(nullable=False, default=0, minimum=0)
 
     ormar_config = ormar.OrmarConfig(
@@ -72,7 +73,7 @@ class FidoCredentials(ormar.Model):
     id: bytes = ormar.LargeBinary(max_length=256)
     public_key: bytes = ormar.LargeBinary(max_length=256)
     sign_count: int = ormar.Integer()
-    user: Optional[User] = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
+    user: User | None = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
 
     ormar_config = ormar.OrmarConfig(
         tablename="fido_credentials",
@@ -83,7 +84,7 @@ class FidoCredentials(ormar.Model):
 
 class ApiKey(ormar.Model):
     key: str = ormar.String(max_length=48, min_length=48, primary_key=True)
-    user: Optional[User] = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
+    user: User | None = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
 
     ormar_config = ormar.OrmarConfig(
         tablename="api_keys",
@@ -98,11 +99,11 @@ class UserSession(ormar.Model):
     """
 
     id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4())
-    user: Optional[User] = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
+    user: User | None = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
     session_key: str = ormar.String(unique=True, max_length=64)
     created_at: datetime = ormar.DateTime(default=datetime.now())
-    ip_address: str = ormar.String(max_length=100, nullable=True)
-    user_agent: str = ormar.String(max_length=255, nullable=True)
+    ip_address: str | None = ormar.String(max_length=100, nullable=True)
+    user_agent: str | None = ormar.String(max_length=255, nullable=True)
     last_seen: datetime = ormar.DateTime(default=datetime.now())
 
     ormar_config = ormar.OrmarConfig(
@@ -199,7 +200,11 @@ class QuizQuestion(BaseModel):
     score_multiplier: float | None = None
 
     @field_validator("answers")
-    def answers_not_none_if_abcd_type(cls, v, info: ValidationInfo):
+    def answers_not_none_if_abcd_type(
+        cls,
+        v: list[ABCDQuizAnswer] | RangeQuizAnswer | list[TextQuizAnswer] | list[VotingQuizAnswer] | str,
+        info: ValidationInfo,
+    ):
         if info.data["type"] == QuizQuestionType.ABCD and not isinstance(v[0], ABCDQuizAnswer):
             raise ValueError("Answers can't be none if type is ABCD")
         if info.data["type"] == QuizQuestionType.RANGE and not isinstance(v, RangeQuizAnswer):
@@ -313,13 +318,13 @@ class Quiz(ormar.Model):
     id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4(), nullable=False, unique=True)
     public: bool = ormar.Boolean(default=False)
     title: str = ormar.Text()
-    description: str = ormar.Text(nullable=True)
+    description: str | None = ormar.Text(nullable=True)
     created_at: datetime = ormar.DateTime(default=datetime.now())
     updated_at: datetime = ormar.DateTime(default=datetime.now())
     user_id: uuid.UUID = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
     questions: Json[list[QuizQuestion]] = ormar.JSON(nullable=False)
-    imported_from_kahoot: Optional[bool] = ormar.Boolean(default=False, nullable=True)
-    cover_image: Optional[str] = ormar.Text(nullable=True, unique=False)
+    imported_from_kahoot: bool | None = ormar.Boolean(default=False, nullable=True)
+    cover_image: str | None = ormar.Text(nullable=True, unique=False)
     background_color: str | None = ormar.Text(nullable=True, unique=False)
     background_image: str | None = ormar.Text(nullable=True, unique=False)
     kahoot_id: uuid.UUID | None = ormar.UUID(nullable=True, default=None)
@@ -446,9 +451,9 @@ class GameSession(BaseModel):
     answers: list[GameAnswer1 | None]
 
     @classmethod
-    async def get_from_redis(self, game_pin: str) -> Self:
+    async def get_from_redis(cls, game_pin: str) -> Self:
         redis_data = await redis.get(f"game_session:{game_pin}")
-        return self.model_validate_json(redis_data)
+        return cls.model_validate_json(redis_data)
 
     async def save(self, game_pin: str, ex: int = 7200):
         await redis.set(
@@ -487,9 +492,9 @@ class AnswerDataList(RootModel):
         return len(self.root)
 
     @classmethod
-    async def get_redis_or_empty(self, game_pin: str, question_number: str) -> Self:
+    async def get_redis_or_empty(cls, game_pin: str, question_number: str) -> Self:
         redis_res = await redis.lrange(f"game_session:{game_pin}:{question_number}", 0, -1)
-        return self([AnswerData.model_validate_json(a) for a in redis_res])
+        return cls([AnswerData.model_validate_json(a) for a in redis_res])
 
 
 class GameInLobby(BaseModel):
@@ -515,7 +520,7 @@ class GameResults(ormar.Model):
     player_count: int = ormar.Integer(nullable=False, default=0)
     note: str | None = ormar.Text(nullable=True)
     answers: Json[list[AnswerData]] = ormar.JSON(True)
-    player_scores: Json[dict[str, str]] = ormar.JSON(nullable=True)
+    player_scores: Json[dict[str, str]] | None = ormar.JSON(nullable=True)
     custom_field_data: Json[dict[str, str]] | None = ormar.JSON(nullable=True)
     title: str = ormar.Text(nullable=False)
     description: str = ormar.Text(nullable=False)
@@ -601,7 +606,7 @@ class StorageItem(ormar.Model):
     filename: str | None = ormar.Text(default=None, nullable=True)
     thumbhash: str | None = ormar.Text(default=None, nullable=True)
     server: str | None = ormar.Text(default=None, nullable=True)
-    imported: bool = ormar.Boolean(default=False, nullable=True)
+    imported: bool | None = ormar.Boolean(default=False, nullable=True)
 
     ormar_config = ormar.OrmarConfig(
         tablename="storage_items",
@@ -689,7 +694,7 @@ class Controller(ormar.Model):
     first_seen: datetime | None = ormar.DateTime(nullable=True)
     name: str = ormar.Text(nullable=False)
     os_version: str | None = ormar.Text(nullable=True)
-    wanted_os_version: str = ormar.Text(nullable=True, default=None)
+    wanted_os_version: str | None = ormar.Text(nullable=True, default=None)
 
     ormar_config = ormar.OrmarConfig(
         tablename="controller",
