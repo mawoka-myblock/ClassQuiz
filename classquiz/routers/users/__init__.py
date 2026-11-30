@@ -298,10 +298,15 @@ async def generate_api_key(user: User = Depends(get_current_user)):
     return key.model_dump(include={"key"})
 
 
-@router.get("/api_keys", response_model=list[ApiKey], response_model_include={"key"})
+class PublicApiKey(BaseModel):
+    key: str
+
+
+@router.get("/api_keys", response_model=list[PublicApiKey])
 async def list_api_keys(user: User = Depends(get_current_user)):
+    # response_model_include on a list filters the list, not its items, and returned [].
     keys = await ApiKey.objects.filter(user=user).all()
-    return keys
+    return [PublicApiKey(key=key.key) for key in keys]
 
 
 @router.delete("/api_keys")
