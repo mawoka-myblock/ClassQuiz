@@ -7,10 +7,10 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import Editor from '$lib/editor.svelte';
 	import { getLocalization } from '$lib/i18n';
-	import { navbarVisible} from '$lib/stores.svelte.ts';
+	import { navbarVisible } from '$lib/stores.svelte.ts';
 	import { QuizQuestionType } from '$lib/quiz_types';
 
-	navbarVisible.visible= false;
+	navbarVisible.visible = false;
 
 	const { t } = getLocalization();
 
@@ -53,6 +53,16 @@ SPDX-License-Identifier: MPL-2.0
 					temp_data.questions[i].type = QuizQuestionType.ABCD;
 				} else {
 					temp_data.questions[i].type = QuizQuestionType[question.type];
+				}
+			}
+			const translated_lists: any[] = Object.values(temp_data.translations ?? {});
+			for (const translated of translated_lists) {
+				for (let i = 0; i < translated.length; i++) {
+					if (translated[i].type === undefined) {
+						translated[i].type = QuizQuestionType.ABCD;
+					} else {
+						translated[i].type = QuizQuestionType[translated[i].type];
+					}
 				}
 			}
 			quiz_data = temp_data;

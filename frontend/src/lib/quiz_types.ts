@@ -34,11 +34,25 @@ export interface PlayGame extends Omit<QuizData, 'likes' | 'dislikes' | 'plays' 
 	current_question: number;
 	custom_field?: string;
 	question_show: boolean;
+	translations?: { [lng: string]: Question[] };
+	meta_translations?: { [lng: string]: { title: string; description: string } };
+	default_language?: string;
+}
+
+export interface PublicQuiz extends QuizData {
+	user_id: { id: string; username: string };
+	imported_from_kahoot?: boolean;
+	id: string;
+	kahoot_id?: string;
+	translations?: { [lng: string]: Question[] };
+	meta_translations?: { [lng: string]: { title: string; description: string } };
+	default_language?: string;
 }
 
 export interface SetQuestionNumber {
 	question_index: number;
 	question: ReturnQuestion;
+	question_translations?: { [lng: string]: ReturnQuestion };
 	time_left?: number; // only on rejoin
 }
 
@@ -60,6 +74,8 @@ export interface PlayGamePlayer {
 	background_image?: string;
 	custom_field?: string;
 	question_show: boolean;
+	meta_translations?: { [lng: string]: { title: string; description: string } };
+	default_language?: string;
 }
 export enum QuizQuestionType {
 	ABCD = 'ABCD', // eslint-disable-line no-unused-vars
@@ -102,12 +118,7 @@ export interface Question {
 }
 
 export type Answers =
-	| Answer[]
-	| RangeQuizAnswer
-	| VotingAnswer[]
-	| string
-	| TextQuizAnswer[]
-	| OrderQuizAnswer[];
+	Answer[] | RangeQuizAnswer | VotingAnswer[] | string | TextQuizAnswer[] | OrderQuizAnswer[];
 
 export interface Answer {
 	right: boolean;
@@ -139,6 +150,9 @@ export interface EditorData {
 	cover_image?: string;
 	background_color?: string;
 	background_image?: string;
+	translations?: { [lng: string]: Question[] };
+	meta_translations?: { [lng: string]: { title: string; description: string } };
+	default_language?: string;
 }
 
 export interface PrivateImageData {

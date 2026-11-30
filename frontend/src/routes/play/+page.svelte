@@ -13,6 +13,7 @@ SPDX-License-Identifier: MPL-2.0
 		AnswerReturnData,
 		PlayGamePlayer,
 		Question as QuestionType,
+		ReturnQuestion,
 		SetQuestionNumber
 	} from '$lib/quiz_types';
 	import ShowTitle from '$lib/play/title.svelte';
@@ -24,6 +25,7 @@ SPDX-License-Identifier: MPL-2.0
 	import { getLocalization } from '$lib/i18n';
 	import Cookies from 'js-cookie';
 	import { onMount } from 'svelte';
+
 	const { t } = getLocalization();
 
 	interface Props {
@@ -41,6 +43,9 @@ SPDX-License-Identifier: MPL-2.0
 
 	let game_mode = $state();
 	let final_results: Array<null> | Array<Array<PlayerAnswer>> = $state([null]);
+	let available_languages: undefined | string[] = $state();
+	let selected_language: undefined | string = $state();
+	let default_language: undefined | string = $state();
 
 	interface PlayerAnswer {
 		username: string;
@@ -61,7 +66,9 @@ SPDX-License-Identifier: MPL-2.0
 		started: false
 	});
 
-	let question: QuestionType | undefined = $state();
+	let question: ReturnQuestion | undefined = $state();
+
+	let question_translation: {[lng: string]: ReturnQuestion} | undefined = $state()
 
 	let wakelock: undefined | WakeLockSentinel = $state();
 
@@ -143,6 +150,11 @@ SPDX-License-Identifier: MPL-2.0
 		if (data.game_mode) {
 			game_mode = data.game_mode;
 		}
+		if (data.meta_translations) {
+			available_languages = Object.keys(data.meta_translations);
+			default_language = data.default_language;
+			selected_language = data.default_language;
+		}
 		// eslint-disable-next-line no-undef
 		plausible('Joined Game', { props: { game_id: gameData?.game_id } });
 		Cookies.set('joined_game', JSON.stringify({ username, game_pin, player_token }), {
@@ -153,6 +165,11 @@ SPDX-License-Identifier: MPL-2.0
 		gameData = data;
 		if (data.game_mode) {
 			game_mode = data.game_mode;
+		}
+		if (data.meta_translations) {
+			available_languages = Object.keys(data.meta_translations);
+			default_language = data.default_language;
+			selected_language = data.default_language;
 		}
 		if (data.started) {
 			gameMeta.started = true;
@@ -188,6 +205,7 @@ SPDX-License-Identifier: MPL-2.0
 		solution = undefined;
 		restart();
 		question = data.question;
+		question_translation = data.question_translations
 		question_index = data.question_index;
 		time_left = data.time_left;
 		answer_results = undefined;
@@ -202,7 +220,6 @@ SPDX-License-Identifier: MPL-2.0
 		accumulate_scores(data, question_index);
 		answer_results = data;
 	});
-
 
 	socket.on('score_sync', (data: AnswerReturnData[], question_index?: number) => {
 		if (!Array.isArray(data)) {
@@ -287,8 +304,13 @@ SPDX-License-Identifier: MPL-2.0
 			<ShowEndScreen bind:data={scores} show_final_results={true} {username} />
 		{:else if gameData !== undefined && question_index === ''}
 			<ShowTitle
-				title={gameData.title}
-				description={gameData.description}
+				title={selected_language
+					? (gameData.meta_translations[selected_language]?.title ?? gameData.title)
+					: gameData.title}
+				description={selected_language
+					? (gameData.meta_translations[selected_language]?.description ??
+						gameData.description)
+					: gameData.description}
 				cover_image={gameData.cover_image}
 			/>
 		{:else if gameMeta.started && gameData !== undefined && question_index !== '' && answer_results === undefined}
@@ -300,6 +322,9 @@ SPDX-License-Identifier: MPL-2.0
 						{question_index}
 						{time_left}
 						{solution}
+						{selected_language}
+						{default_language}
+						translations={question_translation}
 					/>
 				</div>
 			{/key}
@@ -339,3 +364,13 @@ SPDX-License-Identifier: MPL-2.0
 		</div>
 	{/if}
 </div>
+{#if available_languages && gameData !== undefined && JSON.stringify(final_results) === JSON.stringify( [null] )}
+	<div class="fixed bottom-5 left-1/2 bg-gray-50 dark:bg-gray-700 rounded-lg">
+		<select bind:value={selected_language} class="h-full w-full p-2">
+			<option value={default_language}>{default_language}</option>
+			{#each available_languages as lng}
+				<option value={lng}>{lng}</option>
+			{/each}
+		</select>
+	</div>
+{/if}

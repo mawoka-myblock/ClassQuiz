@@ -70,8 +70,11 @@ def check_answer(game_data: PlayGame, data: SubmitAnswerData) -> (bool, str):
     elif q_type == QuizQuestionType.ORDER:
         return check_order_question(data.complex_answer, q_answer, q_answers)
     elif q_type == QuizQuestionType.TEXT:
+        possibly_translated_answers = q_answers
+        if type(data.complex_answer) is str and data.complex_answer != game_data.default_language:
+            possibly_translated_answers = game_data.translations[data.complex_answer][q_i].answers
         return (
-            check_text_question(q_answer, q_answers),
+            check_text_question(q_answer, possibly_translated_answers),
             q_answer,
         )
 

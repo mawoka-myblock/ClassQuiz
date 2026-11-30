@@ -15,9 +15,18 @@ SPDX-License-Identifier: MPL-2.0
 		socket_game_controls: SocketGameControls;
 		game_token: string;
 		game_state: GameState;
+		selected_language?: string;
+		available_languages?: string[];
 	}
 
-	let { bg_color, socket_game_controls, game_token, game_state = $bindable() }: Props = $props();
+	let {
+		bg_color,
+		socket_game_controls,
+		game_token,
+		game_state = $bindable(),
+		selected_language = $bindable(),
+		available_languages
+	}: Props = $props();
 
 	const { t } = getLocalization();
 
@@ -28,7 +37,7 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 <div
-	class="fixed top-0 w-full h-10 z-20 grid grid-cols-2"
+	class="fixed top-0 w-full h-10 z-20 grid grid-cols-3"
 	style="background: {bg_color ? bg_color : 'transparent'}"
 	class:text-black={bg_color}
 >
@@ -36,6 +45,23 @@ SPDX-License-Identifier: MPL-2.0
 		{game_state.selected_question === -1 ? '0' : game_state.selected_question + 1}
 		/{game_state.quiz_data.questions.length}
 	</p>
+	<div>
+		{#if game_state.quiz_data.default_language}
+			<div class="mx-auto flex p-0.5">
+				<select
+					bind:value={selected_language}
+					class="h-full w-fit p-2 bg-gray-50 dark:bg-gray-700 rounded-lg mx-auto"
+				>
+					<option value={game_state.quiz_data.default_language}
+						>{game_state.quiz_data.default_language}</option
+					>
+					{#each available_languages as lng}
+						<option value={lng}>{lng}</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
+	</div>
 	<div class="justify-self-end ml-auto mr-0 col-start-3 col-end-3">
 		{#if game_state.selected_question + 1 === game_state.quiz_data.questions.length && ((game_state.timer_res === '0' && game_state.question_results !== null) || game_state.quiz_data?.questions?.[game_state.selected_question]?.type === QuizQuestionType.SLIDE)}
 			{#if JSON.stringify(game_state.final_results) === JSON.stringify([null])}

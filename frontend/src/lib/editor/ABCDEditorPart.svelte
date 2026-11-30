@@ -23,9 +23,15 @@ SPDX-License-Identifier: MPL-2.0
 		selected_question: number;
 		check_choice?: boolean;
 		data: EditorData;
+		structure_locked?: boolean; // when translation selected, then color and right/wrong toggle are deactivated to prevent conflict with main default version
 	}
 
-	let { selected_question, check_choice = false, data = $bindable() }: Props = $props();
+	let {
+		selected_question,
+		check_choice = false,
+		data = $bindable(),
+		structure_locked = false
+	}: Props = $props();
 	if (!Array.isArray(data.questions[selected_question].answers)) {
 		data.questions[selected_question].answers = [];
 	}
@@ -80,6 +86,10 @@ SPDX-License-Identifier: MPL-2.0
 			>
 				<button
 					class="rounded-full absolute -top-2 -right-2 opacity-70 hover:opacity-100 transition"
+					class:opacity-30={structure_locked}
+					class:pointer-events-none={structure_locked}
+					disabled={structure_locked}
+					title={$t('editor.structure_locked')}
 					type="button"
 					onclick={() => {
 						data.questions[selected_question].answers.splice(index, 1);
@@ -113,6 +123,10 @@ SPDX-License-Identifier: MPL-2.0
 				/>
 				<button
 					type="button"
+					class:opacity-40={structure_locked}
+					class:pointer-events-none={structure_locked}
+					disabled={structure_locked}
+					title={$t('editor.structure_locked')}
 					onclick={() => {
 						answer.right = !answer.right;
 					}}
@@ -151,6 +165,10 @@ SPDX-License-Identifier: MPL-2.0
 				</button>
 				<input
 					class="rounded-lg p-1 border-black border"
+					class:opacity-40={structure_locked}
+					class:pointer-events-none={structure_locked}
+					disabled={structure_locked}
+					title={$t('editor.structure_locked')}
 					type="color"
 					bind:value={answer.color}
 					oncontextmenu={preventDefault(() => {
@@ -163,6 +181,10 @@ SPDX-License-Identifier: MPL-2.0
 	{#if data.questions[selected_question].answers.length < 4}
 		<button
 			class="p-4 rounded-lg bg-transparent border-gray-500 border-2 hover:bg-gray-300 transition dark:hover:bg-gray-600"
+			class:opacity-40={structure_locked}
+			class:pointer-events-none={structure_locked}
+			disabled={structure_locked}
+			title={$t('editor.structure_locked')}
 			type="button"
 			in:fade={{ duration: 150 }}
 			onclick={() => {

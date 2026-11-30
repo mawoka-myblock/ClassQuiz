@@ -19,7 +19,7 @@ from pydantic import ValidationError, BaseModel
 
 from classquiz.auth import get_current_user
 from classquiz.config import redis, settings, storage, meilisearch
-from classquiz.db.models import Quiz, User, PlayGame, GameInLobby, QuizQuestion, QuizQuestionType
+from classquiz.db.models import Quiz, QuizMetaTranslation, User, PlayGame, GameInLobby, QuizQuestion, QuizQuestionType
 from classquiz.helpers.box_controller import generate_code
 from classquiz.kahoot_importer.import_quiz import import_quiz
 import urllib.parse
@@ -57,6 +57,8 @@ class PublicQuizResponseUser(BaseModel):
 class PublicQuizResponse(Quiz.get_pydantic(exclude={"questions"})):
     user_id: PublicQuizResponseUser
     questions: list[QuizQuestion]
+    translations: dict[str, list[QuizQuestion]] | None
+    meta_translations: dict[str, QuizMetaTranslation] | None
     likes: int
     dislikes: int
     views: int
@@ -125,6 +127,9 @@ async def start_quiz(
         background_color=quiz.background_color,
         custom_field=custom_field,
         background_image=quiz.background_image,
+        meta_translations=quiz.meta_translations,
+        default_language=quiz.default_language,
+        translations=quiz.translations,
     )
     code = None
     if cqcs_enabled:

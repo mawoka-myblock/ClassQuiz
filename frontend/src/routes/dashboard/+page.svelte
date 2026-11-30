@@ -166,6 +166,7 @@ SPDX-License-Identifier: MPL-2.0
 								placeholder={$t('dashboard.search_for_own_quizzes')}
 							/>
 							<button
+								title="Clear search input"
 								onclick={() => {
 									search_term = '';
 									items_to_show = all_items;
@@ -196,12 +197,6 @@ SPDX-License-Identifier: MPL-2.0
 						>
 							<div class="hidden lg:flex w-auto h-full items-center relative">
 								{#if quiz.cover_image}
-									<!--									<img
-										src="/api/v1/storage/download/{quiz.cover_image}"
-										alt="user provided"
-										loading="lazy"
-										class="shrink-0 max-w-full max-h-full absolute rounded-sm"
-									/>-->
 									<MediaComponent
 										src={quiz.cover_image}
 										css_classes="shrink-0 max-w-full max-h-full absolute rounded-sm"

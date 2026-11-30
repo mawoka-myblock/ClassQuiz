@@ -10,7 +10,7 @@ SPDX-License-Identifier: MPL-2.0
 	import CollapsSection from '$lib/collapsible.svelte';
 	import { createTippy } from 'svelte-tippy';
 	import ImportedOrNot from '$lib/view_quiz/imported_or_not.svelte';
-	import { QuizQuestionType } from '$lib/quiz_types.js';
+	import { QuizQuestionType, type PublicQuiz } from '$lib/quiz_types.js';
 	import StartGamePopup from '$lib/dashboard/start_game.svelte';
 	import { onMount } from 'svelte';
 	import Spinner from '$lib/Spinner.svelte';
@@ -29,13 +29,13 @@ SPDX-License-Identifier: MPL-2.0
 		placement: 'right'
 	});
 
-	let start_game = $state(null);
+	let start_game: null | string = $state(null);
+	let selected_language: string | undefined = $state();
 	let download_id: string | null = $state(null);
 	const urlparams = page.url.searchParams;
 	const mod_view = Boolean(urlparams.get('mod'));
 	const auto_expand = Boolean(urlparams.get('autoExpand'));
 	const auto_return = Boolean(urlparams.get('autoReturn'));
-	console.log(auto_expand, 'autoexpand');
 	const close_start_game_if_esc_is_pressed = (key: KeyboardEvent) => {
 		if (key.code === 'Escape') {
 			start_game = null;
@@ -47,33 +47,11 @@ SPDX-License-Identifier: MPL-2.0
 
 	const { t } = getLocalization();
 	let { data } = $props();
-	let { quiz, logged_in }: { quiz: QuizData; logged_in: boolean } = $state(data);
+	let { quiz, logged_in }: { quiz: PublicQuiz; logged_in: boolean } = $state(data);
 
-	interface Question {
-		time: string;
-		question: string;
-		image?: string;
-		answers: Answer[];
-	}
-
-	interface Answer {
-		right: boolean;
-		answer: string;
-	}
-
-	interface QuizData {
-		id: string;
-		public: boolean;
-		title: string;
-		description: string;
-		created_at: string;
-		updated_at: string;
-		user_id: string;
-		imported_from_kahoot?: boolean;
-		questions: Question[];
-		kahoot_id?: string;
-		mod_rating?: number;
-	}
+	const available_languages = quiz.meta_translations
+		? Object.keys(quiz.meta_translations)
+		: undefined;
 </script>
 
 <svelte:head>
@@ -228,6 +206,21 @@ SPDX-License-Identifier: MPL-2.0
 				{/if}
 			</div>
 		</div>
+
+		{#if quiz.default_language}
+			<div class="mx-auto flex p-2">
+				<select
+					bind:value={selected_language}
+					class="h-full w-full p-2 bg-gray-50 dark:bg-gray-700 rounded-lg"
+				>
+					<option value={quiz.default_language}>{quiz.default_language}</option>
+					{#each available_languages as lng}
+						<option value={lng}>{lng}</option>
+					{/each}
+				</select>
+			</div>
+		{/if}
+
 		<div class="flex justify-center">
 			<a
 				href="mailto:report@mawoka.eu?subject=Report quiz {quiz.id}"
@@ -240,10 +233,16 @@ SPDX-License-Identifier: MPL-2.0
 
 	{#each quiz.questions as question, index_question}
 		<div class="px-4 py-1">
-			<CollapsSection headerText={question.question} expanded={auto_expand}>
+			<CollapsSection
+				headerText={quiz.translations?.[selected_language ?? 'unknown']?.[index_question]
+					.question ?? question.question}
+				expanded={auto_expand}
+			>
 				<div class="grid grid-cols-1 gap-2 rounded-b-lg bg-white dark:bg-gray-700 -mt-1">
 					<h3 class="text-3xl m-1 text-center">
-						{index_question + 1}: {@html question.question}
+						{index_question + 1}: {@html quiz.translations?.[
+							selected_language ?? 'unknown'
+						]?.[index_question].question ?? question.question}
 					</h3>
 					{#if question.image}
 						<span>
@@ -288,8 +287,9 @@ SPDX-License-Identifier: MPL-2.0
 										question.type !== QuizQuestionType.VOTING}
 								>
 									<h4 class="text-center">
-										{quiz.questions[index_question].answers[index_answer]
-											.answer}
+										{quiz.translations?.[selected_language ?? 'unknown']?.[
+											index_question
+										].answers[index_answer].answer ?? answer.answer}
 									</h4>
 								</div>
 							{/each}
