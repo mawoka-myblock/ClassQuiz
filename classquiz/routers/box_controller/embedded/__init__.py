@@ -31,6 +31,8 @@ class JoinGameResponse(BaseModel):
 @router.post("/join")
 async def join_game(data: JoinGameInput) -> JoinGameResponse:
     controller = await Controller.objects.get_or_none(id=data.id, secret_key=data.secret_key)
+    if controller is None:
+        raise HTTPException(status_code=404, detail="Controller not found")
     game_pin = await redis.get(f"game:cqc:code:{data.code}")
     if game_pin is None:
         raise HTTPException(status_code=404, detail="Game not found")
@@ -43,8 +45,12 @@ async def join_game(data: JoinGameInput) -> JoinGameResponse:
     if await redis.get(f"game_session:{game_pin}:players:{controller.player_name}") is not None:
         raise HTTPException(status_code=409, detail="Username already exists")
 
-    player_id = os.urandom(5).hex()
-    await redis.set(f"game:cqc:player:{player_id}", controller.player_name)
+    player_id = os.urandom(5).hex()  # keep the length: controller firmware stores this id
+    # The admission is bound to this room: the socket only accepts it together with this PIN.
+    async with redis.pipeline(transaction=True) as pipe:
+        pipe.set(f"game:cqc:player:{player_id}", controller.player_name, ex=18000)
+        pipe.set(f"game:cqc:player:{player_id}:room", str(game_pin), ex=18000)
+        await pipe.execute()
     return JoinGameResponse(id=f"{player_id}:{game_pin}")
 
 

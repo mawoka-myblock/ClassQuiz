@@ -97,7 +97,12 @@ async def websocket_endpoint(ws: WebSocket, game_id: str):
         if player_id is None or game_pin is None:
             await ws.send_text(WebSocketRequest(type=WebSocketTypes.Error, data="BadId").model_dump_json())
             await ws.close(code=status.WS_1003_UNSUPPORTED_DATA)
-        username = await redis.get(f"game:cqc:player:{player_id}")
+        username, admitted_room = await redis.mget(f"game:cqc:player:{player_id}", f"game:cqc:player:{player_id}:room")
+        # The id is only valid for the game it was issued for.
+        if not username or admitted_room != game_pin:
+            await ws.close(code=status.WS_1008_POLICY_VIOLATION)
+            wss_clients.pop(game_id, None)
+            return
         await sio.emit(
             "player_joined",
             {"username": username, "sid": None},
