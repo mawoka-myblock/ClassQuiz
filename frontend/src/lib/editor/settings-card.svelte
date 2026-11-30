@@ -67,15 +67,12 @@ SPDX-License-Identifier: MPL-2.0
 			selected_add_language = '';
 			return;
 		}
-		// The base content is the default language's content, so a language that
-		// currently has a translation entry cannot become the default without
-		// dropping that entry.
 		if (data.translations != null && data.translations[code] !== undefined) {
 			if (!confirm($t('editor.default_language_conflict'))) {
 				selected_default_language = data.default_language ?? '';
 				return;
 			}
-			remove_language(data, code);
+			remove_language(code);
 		}
 		data.default_language = code;
 	};

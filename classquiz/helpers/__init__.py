@@ -27,6 +27,9 @@ settings = settings()
 
 
 async def get_meili_data(quiz: Quiz) -> dict[str, Any]:
+    languages = []
+    if quiz.default_language:
+        languages = [quiz.default_language, *quiz.meta_translations.keys()]
     return {
         "id": str(quiz.id),
         "title": quiz.title,
@@ -34,6 +37,7 @@ async def get_meili_data(quiz: Quiz) -> dict[str, Any]:
         "user": (await User.objects.filter(id=quiz.user_id).first()).username,
         "created_at": int(quiz.created_at.timestamp()),
         "imported_from_kahoot": quiz.imported_from_kahoot,
+        "languages": languages if len(languages) != 0 else None,
     }
 
 
@@ -258,7 +262,7 @@ async def meilisearch_init():
         number_of_docs = i[1]
         break
     if number_of_docs != quiz_count:
-        LOGGER.warn("MeiliSearch and Database got out of sync, syncthing them")
+        LOGGER.warning("MeiliSearch and Database got out of sync, syncthing them")
         meilisearch.delete_index(settings.meilisearch_index)
         meilisearch.create_index(settings.meilisearch_index)
         quizzes = await Quiz.objects.filter(public=True).all()

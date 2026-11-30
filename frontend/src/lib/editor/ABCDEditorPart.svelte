@@ -23,7 +23,7 @@ SPDX-License-Identifier: MPL-2.0
 		selected_question: number;
 		check_choice?: boolean;
 		data: EditorData;
-		structure_locked?: boolean;
+		structure_locked?: boolean; // when translation selected, then color and right/wrong toggle are deactivated to prevent conflict with main default version
 	}
 
 	let {

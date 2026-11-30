@@ -36,6 +36,16 @@ export interface PlayGame extends Omit<QuizData, 'likes' | 'dislikes' | 'plays' 
 	question_show: boolean;
 }
 
+export interface PublicQuiz extends QuizData {
+	user_id: { id: string; username: string };
+	imported_from_kahoot?: boolean;
+	id: string;
+	kahoot_id?: string;
+	translations?: { [lng: string]: Question[] };
+	meta_translations?: { [lng: string]: { title: string; description: string } };
+	default_language?: string;
+}
+
 export interface SetQuestionNumber {
 	question_index: number;
 	question: ReturnQuestion;

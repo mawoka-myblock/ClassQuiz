@@ -16,9 +16,11 @@ SPDX-License-Identifier: MPL-2.0
 
 	interface Props {
 		question: Question;
+		selected_language?: string;
+		translations?: { [lng: string]: Question };
 	}
 
-	let { question = $bindable() }: Props = $props();
+	let { question, selected_language, translations }: Props = $props();
 
 	const { t } = getLocalization();
 
@@ -103,7 +105,9 @@ SPDX-License-Identifier: MPL-2.0
 	in:fly|global={{ x: 100 }}
 	out:fly|global={{ x: -100 }}
 >
-	<h1 class="text-3xl text-center">{@html question.question}</h1>
+	<h1 class="text-3xl text-center">
+		{@html translations?.[selected_language ?? 'unknown']?.question ?? question.question}
+	</h1>
 	{#if question.image !== null}
 		<div>
 			<MediaComponent
@@ -124,7 +128,8 @@ SPDX-License-Identifier: MPL-2.0
 						class:text-xl={i === selected_answer}
 						class:underline={i === selected_answer}
 						class="p-2 rounded-lg flex justify-center w-full transition my-5 text-black"
-						>{answer.answer}</button
+						>{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+							answer.answer}</button
 					>
 				{/each}
 			</div>
@@ -138,7 +143,9 @@ SPDX-License-Identifier: MPL-2.0
 						onclick={() => {
 							selected_answer = i;
 							timer_res = '0';
-						}}>{answer.answer}</button
+						}}
+						>{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+							answer.answer}</button
 					>
 				{/each}
 				{#if timer_res === '0'}
@@ -205,7 +212,9 @@ SPDX-License-Identifier: MPL-2.0
 				onclick={() => {
 					selected_answer = i;
 					timer_res = '0';
-				}}>{answer.answer}</button
+				}}
+				>{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+					answer.answer}</button
 			>
 		{/each}
 		{#if timer_res === '0'}
@@ -213,10 +222,10 @@ SPDX-License-Identifier: MPL-2.0
 		{/if}
 	{:else if question.type === QuizQuestionType.SLIDE}
 		{#await import('$lib/play/admin/slide.svelte')}
-			<Spinner my={false} />
+			<Spinner my_20={false} />
 		{:then c}
 			<div class="max-h-[90%] max-w-[90%]">
-				<c.default bind:question />
+				<c.default {question} />
 			</div>
 		{/await}
 	{:else if question.type === QuizQuestionType.TEXT}
@@ -225,7 +234,8 @@ SPDX-License-Identifier: MPL-2.0
 				<div
 					class="p-2 rounded-lg flex justify-center w-full transition bg-gray-200 my-5 text-black"
 				>
-					{answer.answer}
+					{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+						answer.answer}
 				</div>
 			{/each}
 		{:else}
@@ -257,10 +267,11 @@ SPDX-License-Identifier: MPL-2.0
 					style="background-color: {answer.color ?? '#b07156'}"
 				>
 					<button
+						title="Move up"
 						onclick={() => {
 							question.answers = swapArrayElements(question.answers, i, i - 1);
 						}}
-						class="disabled:opacity-50 transition shadow-lg bg-black/30 w-full flex justify-center rounded-lg p-2 hover:bg-black/20 transition"
+						class="disabled:opacity-50 shadow-lg bg-black/30 w-full flex justify-center rounded-lg p-2 hover:bg-black/20 transition"
 						type="button"
 						disabled={i === 0 || order_corrected}
 					>
@@ -281,13 +292,17 @@ SPDX-License-Identifier: MPL-2.0
 							/>
 						</svg>
 					</button>
-					<p class="w-full text-center p-2 text-2xl">{answer.answer}</p>
+					<p class="w-full text-center p-2 text-2xl">
+						{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+							answer.answer}
+					</p>
 
 					<button
+						title="Move down"
 						onclick={() => {
 							question.answers = swapArrayElements(question.answers, i, i + 1);
 						}}
-						class="disabled:opacity-50 transition shadow-lg bg-black/30 w-full flex justify-center rounded-lg p-2 hover:bg-black/20 transition"
+						class="disabled:opacity-50 shadow-lg bg-black/30 w-full flex justify-center rounded-lg p-2 hover:bg-black/20 transition"
 						type="button"
 						disabled={i === question.answers.length - 1 || order_corrected}
 					>
@@ -331,7 +346,8 @@ SPDX-License-Identifier: MPL-2.0
 						class:bg-green-500={question.answers[i].right}
 						class:bg-red-500={!question.answers[i].right}
 						class="p-2 rounded-lg flex justify-center w-full transition my-5 text-black"
-						>{answer.answer}</button
+						>{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+							answer.answer}</button
 					>
 				{/each}
 			</div>
@@ -345,7 +361,9 @@ SPDX-License-Identifier: MPL-2.0
 						class:opacity-100={check_choice_selected[i]}
 						onclick={() => {
 							check_choice_selected[i] = !check_choice_selected[i];
-						}}>{answer.answer}</button
+						}}
+						>{translations?.[selected_language ?? 'unknown']?.answers[i].answer ??
+							answer.answer}</button
 					>
 				{/each}
 				<BrownButton

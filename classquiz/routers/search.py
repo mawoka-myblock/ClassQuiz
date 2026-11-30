@@ -8,7 +8,7 @@ from fastapi import APIRouter
 
 from classquiz.config import settings, meilisearch
 from uuid import UUID
-from typing import Optional, List, Any
+from typing import Any
 from meilisearch.errors import MeilisearchApiError
 from classquiz.helpers import meilisearch_init
 
@@ -22,12 +22,13 @@ class Hit(pydantic.BaseModel):
     title: str
     description: str
     user: str
-    imported_from_kahoot: Optional[bool]
-    formatted: Optional["Hit"] = pydantic.Field(None, alias="_formatted")
+    imported_from_kahoot: bool | None
+    languages: list[str] | None = None
+    formatted: Hit | None = pydantic.Field(None, alias="_formatted")
 
 
 class SearchResponse(pydantic.BaseModel):
-    hits: List[Hit] | list[None]
+    hits: list[Hit] | list[None]
     # nbHits: int
     # exhaustiveNbHits: bool
     query: str
@@ -38,16 +39,15 @@ class SearchResponse(pydantic.BaseModel):
 
 class SearchData(pydantic.BaseModel):
     q: str
-    offset: Optional[int] = 0
-    limit: Optional[int] = 20
-    filter: Optional[str] = None
-    facetsDistribution: Optional[list[str]] = None
-    attributesToRetrieve: Optional[list[str]] = ["*"]
-    attributesToCrop: Optional[list[str]] = None
-    cropLength: Optional[int] = 200
-    attributesToHighlight: Optional[list[str]] = None
-    # matches: Optional[bool] = False
-    sort: Optional[list[str]] = None
+    offset: int | None = 0
+    limit: int | None = 20
+    filter: str | None = None
+    facetsDistribution: list[str] | None = None
+    attributesToRetrieve: list[str] | None = ["*"]
+    attributesToCrop: list[str] | None = None
+    cropLength: int | None = 200
+    attributesToHighlight: list[str] | None = None
+    sort: list[str] | None = None
 
 
 async def _perform_search(query: str, params: dict) -> dict[str, Any]:
@@ -69,14 +69,13 @@ async def search(data: SearchData):
             "limit": data.limit,
             "filter": data.filter,
             "cropLength": data.cropLength,
-            # "matches": data.matches,
-            # "facetsDistribution": data.facetsDistribution,
             "attributesToRetrieve": data.attributesToRetrieve,
             "attributesToCrop": data.attributesToCrop,
             "sort": data.sort,
             "attributesToHighlight": data.attributesToHighlight,
         },
     )
+    print(query)
     return SearchResponse(**query)
 
 
@@ -87,8 +86,7 @@ async def search_get(
     limit: int = 20,
     filter: str | None = None,  # skipcq: PYL-W0622
     cropLength: int = 200,
-    # matches: bool = False,
-    attributesToHighlight: Optional[str] = "*",
+    attributesToHighlight: str | None = "*",
 ):
     query = await _perform_search(
         q,
@@ -97,7 +95,6 @@ async def search_get(
             "limit": limit,
             "filter": filter,  # skipcq: PYL-W0622
             "cropLength": cropLength,
-            # "matches": matches,
             "attributesToHighlight": [attributesToHighlight],
         },
     )

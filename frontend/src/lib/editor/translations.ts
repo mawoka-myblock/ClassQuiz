@@ -6,7 +6,7 @@ import type { EditorData, Question } from '$lib/quiz_types';
 
 export function seed_language(data: EditorData, language: string): void {
 	if (language === data.default_language) {
-		return; // the base content IS the default language - it has no translation entry
+		return; // no seeding needed for default language
 	}
 	if (data.translations == null || data.meta_translations == null) {
 		data.translations = {};
@@ -35,10 +35,9 @@ export function is_untranslated(base: Question, variant: Question | undefined): 
 	if (Array.isArray(base.answers) && Array.isArray(variant.answers)) {
 		const base_answers = base.answers as any[];
 		const variant_answers = variant.answers as any[];
-		console.log(base_answers, variant_answers);
 		return base_answers.some((base_answer, index) => {
 			if (typeof base_answer?.answer !== 'string') {
-				return false; // nothing translatable (e.g. icon-only answers)
+				return false; // nothing translatable
 			}
 			const variant_answer = variant_answers[index];
 			return (
@@ -51,12 +50,6 @@ export function is_untranslated(base: Question, variant: Question | undefined): 
 	return false;
 }
 
-/**
- * Whether any non-default language variant of the question still needs its
- * translation. Selection-independent: this is about the question, not about
- * the language currently being edited. The default language is the base
- * content itself and is therefore never checked.
- */
 export function question_needs_translation(
 	base_questions: Question[],
 	translations: Record<string, Question[]> | undefined,
@@ -80,13 +73,12 @@ export function sync_translations(data: EditorData): void {
 	if (!data.default_language || !data.translations || !data.meta_translations) {
 		return;
 	}
-	// The base quiz IS the default language's content - a translation entry for
-	// it must not exist (the backend rejects it). This also cleans up data
-	// saved before that rule existed.
 	if (data.translations[data.default_language] !== undefined) {
+		// disallow default lng in translations
 		delete data.translations[data.default_language];
 	}
 	if (data.meta_translations[data.default_language] !== undefined) {
+		// disallow default lng in translations
 		delete data.meta_translations[data.default_language];
 	}
 	for (const variants of Object.values(data.translations)) {

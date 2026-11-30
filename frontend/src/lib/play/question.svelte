@@ -46,11 +46,8 @@ SPDX-License-Identifier: MPL-2.0
 		question.type = QuizQuestionType[question.type];
 	}
 
-	$inspect(selected_language);
-	$inspect(translations);
-
 	let timer_res = $state(String(time_left ?? question.time));
-	let selected_answer: string = $state();
+	let selected_answer: string | undefined = $state();
 
 	// Stop the timer if the question is answered
 	const timer = (time: string | number) => {
@@ -278,7 +275,7 @@ SPDX-License-Identifier: MPL-2.0
 							type="button"
 							disabled={!text_input || text_input.length === 0}
 							onclick={() => {
-								select_answer_text(text_input)
+								select_answer_text(text_input);
 							}}
 						>
 							{$t('words.submit')}

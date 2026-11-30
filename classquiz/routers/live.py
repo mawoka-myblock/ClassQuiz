@@ -22,7 +22,8 @@ from classquiz.db.models import (
     AnswerDataList,
 )
 from classquiz.auth import check_api_key
-from classquiz.socket_server import ReturnQuestion, sio
+from classquiz.socket_server import sio
+from classquiz.socket_server.models import ReturnQuestion
 
 settings = settings()
 

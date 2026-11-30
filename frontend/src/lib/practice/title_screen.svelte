@@ -6,9 +6,10 @@ SPDX-License-Identifier: MPL-2.0
 
 <script lang="ts">
 	import { getLocalization } from '$lib/i18n';
+	import type { PublicQuiz } from '$lib/quiz_types';
 
 	import { fly } from 'svelte/transition';
-	let { data = $bindable() } = $props();
+	let { data }: { data: PublicQuiz } = $props();
 
 	const { t } = getLocalization();
 </script>

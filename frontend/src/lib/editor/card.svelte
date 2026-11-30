@@ -20,7 +20,6 @@ SPDX-License-Identifier: MPL-2.0
 	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import { question_needs_translation } from '$lib/editor/translations';
 	import { get_quiz_language } from '$lib/editor/quiz-languages';
-	// import MediaComponent from "$lib/editor/MediaComponent.svelte";
 
 	const { t } = getLocalization();
 
@@ -51,7 +50,7 @@ SPDX-License-Identifier: MPL-2.0
 	let uppyOpen = $state(false);
 	let unique = $state({});
 
-	const editing_variant = $derived(
+	const editing_variant = $derived( // returns translated or non translated question
 		editing_language !== '' &&
 			editing_language !== data.default_language &&
 			data.translations != null
@@ -59,9 +58,6 @@ SPDX-License-Identifier: MPL-2.0
 			: undefined
 	);
 	const untranslated_current = $derived.by(() => {
-		// Question-level and selection-independent: the question needs work as
-		// long as ANY non-default language variant is still untranslated - even
-		// when a complete language is selected in the dropdown.
 		return question_needs_translation(
 			base_questions,
 			data.translations,
@@ -72,11 +68,9 @@ SPDX-License-Identifier: MPL-2.0
 
 	/*eslint no-unused-vars: ["error", { "argsIgnorePattern": "^_" }]*/
 	const correctTimeInput = (_) => {
-		// Parameters like the time are per-question, not per-language: they
-		// always edit the base question and are synced into every variant.
 		const question = base_questions[selected_question];
 		if (question === undefined) {
-			return; // e.g. right after a question was added, before the variants are synced
+			return;
 		}
 		let time = question.time;
 		if (time === null || time === undefined) {
@@ -104,7 +98,6 @@ SPDX-License-Identifier: MPL-2.0
 	let image_url = $state('');
 
 	const update_image_url = () => {
-		// The image is a per-question parameter, so it lives on the base question
 		image_url = base_questions[selected_question]?.image;
 	};
 	run(() => {
@@ -113,8 +106,7 @@ SPDX-License-Identifier: MPL-2.0
 		base_questions;
 	});
 
-	// A data-wrapper for the uploader: question images are per-question
-	// parameters and must be written to the base question in every language
+
 	let base_data: EditorData = $state(data);
 	$effect.pre(() => {
 		base_data = { ...data, questions: base_questions };
@@ -129,12 +121,6 @@ SPDX-License-Identifier: MPL-2.0
 		CHECK: $t('words.check_choice')
 	};
 
-	/*
-    if (typeof data.questions[selected_question].type !== QuizQuestionType) {
-        console.log(data.questions[selected_question].type !== QuizQuestionType.ABCD || data.questions[selected_question].type !== QuizQuestionType.RANGE)
-        data.questions[selected_question].type = QuizQuestionType.ABCD;
-    }
-     */
 </script>
 
 <div class="w-full max-h-full pb-10 px-10 h-full">
@@ -210,8 +196,7 @@ SPDX-License-Identifier: MPL-2.0
 			</div>
 		</div>
 		{#if data.questions[selected_question] === undefined}
-			<!-- Brief fallback while the language variants are being synced
-				(e.g. right after a question was added) -->
+			<!-- Most of the time it's not even seen -->
 			<Spinner my_20={false} />
 		{:else if data.questions[selected_question].type === QuizQuestionType.SLIDE}
 			{#await import('./slide.svelte')}
