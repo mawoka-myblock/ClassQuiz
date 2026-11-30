@@ -271,6 +271,9 @@ SPDX-License-Identifier: MPL-2.0
 					<p class="text-xs text-gray-600 dark:text-gray-300">
 						{$t('editor.translations_hint')}
 					</p>
+					<p class="text-gray-600 dark:text-gray-300">
+						<a href="/docs/features/translation" target="_blank" class="font-bold text-blue-400 underline">{$t('editor.visit_docs')}</a>
+					</p>
 					<div class="flex items-center justify-center gap-3">
 						<label
 							for="default-language"

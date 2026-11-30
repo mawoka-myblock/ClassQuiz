@@ -98,7 +98,12 @@ SPDX-License-Identifier: MPL-2.0
 		{
 			headline: $t('index_page.community_driven'),
 			content: $t('index_page.community_driven_content')
+		},
+		{
+			headline: $t('index_page.translations'),
+			content: $t('index_page.translations_content')
 		}
+
 	];
 	let selected_classquiz_reason = $state(0);
 </script>
@@ -415,8 +420,8 @@ SPDX-License-Identifier: MPL-2.0
 			class="grid grid-rows-2 lg:grid-rows-1 lg:grid-cols-2 bg-white/40 shadow-lg mb-12 lg:mx-12 mx-4 rounded-lg"
 		>
 			<div>
-				<div class="p-12 rounded-lg flex justify-center items-center h-full">
-					<p class="dark:text-black">
+				<div class="p-12 rounded-lg flex justify-center items-center h-full text-2xl/8">
+					<p class="dark:text-black text-center">
 						{classquiz_reasons[selected_classquiz_reason].content}
 					</p>
 				</div>

@@ -1,0 +1,92 @@
+<!--
+SPDX-FileCopyrightText: 2026 Marlon W (Mawoka)
+
+SPDX-License-Identifier: MPL-2.0
+-->
+<script>
+		import DefaultLang from "./default_lang.png"
+		import UntranslatedQuestion from "./untranslated_question.png"
+		import GermanUntranslated from "./german_untranslated.png"
+		import GermanTranslated from "./translated_german.png"
+		import TranslatedLobbyWaiting from "./translated_lobby_waiting.png"
+		import UserWaiting from "./user_waiting.png"
+		import I18nCard from "./i18n_card.png"
+</script>
+
+# Translation
+
+In ClassQuiz, you can create multilingual quizzes for international audiences in as many languages as you want.
+
+## Instructions
+
+### Setup languages
+
+To get started, create a new quiz.
+
+You then have to set a default language. This language is used both as a fallback and an option. If you should disable this functionality later on, this version will persist.
+If you were to enable it on an already existing quiz, this is the language the quiz is currently in.
+
+![screenshot of editor with arrow on default language]({DefaultLang})
+
+After you selected a default language, you can add more languages.
+
+### Translate your quiz
+
+![screenshot of editor with red glowing bar to change the language]({UntranslatedQuestion})
+
+You notice two indicators that the question hasn't been fully translated:
+
+- The red glowing language selector in the top bar of the question
+- The small `!` in the left bar.
+
+This shows you that the German translation is either missing, incomplete or has fields matching the exact wording in the default translation.
+This error doesn't necessarily mean that you can't save the quiz, it is just there as a heads-up.
+
+Now, switch over to the translation view by clicking the red glowing top bar and selecting the language you want to translate (in my case German).
+
+![screenshot of editor with red glowing bar to change the language]({GermanUntranslated})
+
+You notice here how the buttons to modify the questions (correct/false, color) are greyed out. This is intentional and you can only modify these questions in the "original"/default version. So, this creates the following limitation:
+
+**The translated versions always have the same amount of correct/wrong questions as the default language version!**
+
+![screenshot of editor with translated German version]({GermanUntranslated})
+
+Now that the German version has been translated, we can go ahead and save the quiz. You also notice how the warnings disappeared.
+
+### Play the game
+
+You start the quiz as you'd normally do. It makes sense to start in the badly named "Old-School" mode to have the questions and answers shown on the user's devices in their preferred language.
+
+![screenshot of lobby with language dropdown]({TranslatedLobbyWaiting})
+
+You notice the small selector at the top currently saying "en". This selector will stay there for the whole quiz until the end.
+
+The same selector is also available for the users. Point out to the users to select their desired language. They can switch during the quiz as they want on their device.
+
+![screenshot of lobby with language dropdown]({UserWaiting})
+
+
+### Common Pitfall
+
+For the **Text questions**, you can specify different answers for the different languages. Note that it will only be correct for the selected language for the user.
+
+#### Example
+
+Correct answer in English: "h**e**llo"
+
+Correct answer in German: "h**a**llo"
+
+If the user selects English as their language and enters "h**a**llo", it won't be counted as correct. Point this out to your users.
+
+### That's it
+This should cover the basics of translating a quiz.
+
+## Translated quizzes outside of your own dashboard
+
+When you browse/search for public quizzes, you can spot those with translations easily via the "i18n" batch.
+
+![screenshot of green i18n batch on quiz card]({I18nCard})
+
+
+When hovering over it, you can see the languages this quiz is available in. in the public viewer and in the practice mode, you will find these language dropdowns/toggles as well. Switching works on the fly, all the time. Just pay attention when your players are changing the language for Text questions. See the **Common Pitfall** above.

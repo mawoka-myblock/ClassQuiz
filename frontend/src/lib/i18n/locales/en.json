@@ -243,7 +243,8 @@
         "remove_language": "Remove language",
         "translations_disable_warning": "Disabling translations removes all existing translations. Continue?",
         "translations_copy_hint": "New languages start with a copy of the original title, description and questions.",
-        "hide_question_results": "Hide question results?"
+        "hide_question_results": "Hide question results?",
+        "visit_docs": "Visit the docs"
     },
     "import_page": {
         "need_help": "Need help?",
