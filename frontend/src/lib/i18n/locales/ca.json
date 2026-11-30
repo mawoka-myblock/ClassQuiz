@@ -100,7 +100,9 @@
         "quiz": "Qüestionari",
         "range": "Interval",
         "game_pin": "PIN de la partida",
-        "player": "Jugador"
+        "player": "Jugador",
+        "leave_game": "Deixar el joc",
+        "stay": "Queda't"
     },
     "login_page": {
         "already_have_account": "No teniu cap compte?",
@@ -314,7 +316,9 @@
         "join_by_entering_code": "Uneix-t'hi introduint el codi següent",
         "your_place": "Ets al {{place}} lloc!",
         "players_waiting": "{{count}} jugador està esperant",
-        "players_waiting_plural": "{{count}} jugadors estan esperant"
+        "players_waiting_plural": "{{count}} jugadors estan esperant",
+        "host_left": "Sembla que l'amfitrió ha deixat el joc. La partida seguirà així que retorni.",
+        "leave_confirm": "Deixar el joc de debò?"
     },
     "file_dashboard": {
         "unset": "Descartar",
