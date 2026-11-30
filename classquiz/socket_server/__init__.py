@@ -11,7 +11,7 @@ import random
 from datetime import datetime
 
 import socketio
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel, ValidationError
 
 from classquiz.config import redis, settings
@@ -54,6 +54,17 @@ def get_fernet_key() -> bytes:
 
 
 fernet = Fernet(get_fernet_key())
+
+
+# The measured latency is taken off a player's answer time. A client can delay
+# its echo on purpose, so the credit is small, measured once per connection, and
+# the echoed token has to be the one sent to that connection.
+MAX_LATENCY_CREDIT_MS = 300
+TIME_SYNC_MAX_AGE_SECONDS = 30
+
+
+def time_sync_token(sid: str) -> str:
+    return fernet.encrypt(f"{sid}|{datetime.now().isoformat()}".encode("utf-8")).decode("utf-8")
 
 
 async def generate_final_results(game_data: PlayGame, game_pin: str) -> dict:
@@ -138,7 +149,7 @@ async def rejoin_game(sid: str, data: dict):
     # Refresh the token TTL, so long-lasting games stay recoverable
     await redis.set(token_key, player_token, ex=7200)
     old_sid = await redis.get(sid_key)
-    encrypted_datetime = fernet.encrypt(datetime.now().isoformat().encode("utf-8")).decode("utf-8")
+    encrypted_datetime = time_sync_token(sid)
     await sio.emit("time_sync", encrypted_datetime, room=sid)
     await redis.set(sid_key, sid, ex=7200)
     if old_sid is not None and old_sid != sid:
@@ -273,7 +284,7 @@ async def join_game(sid: str, data: dict):
         room=f"admin:{d.game_pin}",
     )
     # +++ Time-Sync +++
-    encrypted_datetime = fernet.encrypt(datetime.now().isoformat().encode("utf-8")).decode("utf-8")
+    encrypted_datetime = time_sync_token(sid)
     await sio.emit("time_sync", encrypted_datetime, room=sid)
     # --- Time-Sync ---
     await sio.enter_room(sid, d.game_pin)
@@ -492,12 +503,19 @@ async def show_solutions(sid: str, _data: dict):
 
 @sio.event
 async def echo_time_sync(sid: str, data: str):
-    then_dec = fernet.decrypt(data).decode("utf-8")
-    then = datetime.fromisoformat(then_dec)
-    now = datetime.now()
-    delta = now - then
+    try:
+        plain = fernet.decrypt(data, ttl=TIME_SYNC_MAX_AGE_SECONDS).decode("utf-8")
+    except (InvalidToken, TypeError, ValueError):
+        return
+    token_sid, _, then_dec = plain.partition("|")
+    if token_sid != sid:
+        return
     session = await get_session(sid, sio)
-    session["ping"] = delta.microseconds / 1000
+    if session.get("ping_measured"):
+        return
+    delta = datetime.now() - datetime.fromisoformat(then_dec)
+    session["ping"] = max(0.0, min(MAX_LATENCY_CREDIT_MS, delta.total_seconds() * 1000))
+    session["ping_measured"] = True
     await save_session(sid, sio, session)
 
 
