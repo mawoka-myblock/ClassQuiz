@@ -63,7 +63,7 @@ async def rememberme_check(rememberme_token: str, response: Response):
     )
     if (user_session is None) or (user_session.user is None):
         raise HTTPException(status_code=401, detail="No user session")
-    access_token_expires = timedelta(minutes=settings.access_token_expire_minutes * 60)
+    access_token_expires = timedelta(minutes=settings.access_token_expire_minutes)
     access_token = create_access_token(data={"sub": user_session.user.email}, expires_delta=access_token_expires)
     response.set_cookie(
         key="access_token",

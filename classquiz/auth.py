@@ -2,6 +2,8 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
+import hashlib
+import time
 import uuid
 from datetime import timedelta
 from typing import Dict
@@ -65,6 +67,44 @@ class OAuth2PasswordBearerWithCookie(OAuth2):
 
 oauth2_scheme = OAuth2PasswordBearerWithCookie(tokenUrl="/api/v1/users/token/cookie")
 
+# Access tokens are stateless JWTs. Two Redis records let the server withdraw
+# them before they expire:
+#   auth_epoch:<email>         tokens issued at or before this time (Unix ms) are rejected
+#                              ("sign out everywhere", password change/reset)
+#   revoked_token:<sha256>     a single token withdrawn by a normal logout
+# Both live a little longer than the longest access token can.
+REVOCATION_TTL_SECONDS = 2 * 24 * 60 * 60
+
+
+def _token_digest(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+async def revoke_all_tokens(email: str) -> None:
+    await redis.set(f"auth_epoch:{email}", str(int(time.time() * 1000)), ex=REVOCATION_TTL_SECONDS)
+
+
+async def revoke_token(token: str | None) -> None:
+    if not token:
+        return
+    _, param = get_authorization_scheme_param(token)
+    try:
+        payload = jwt.decode(param or token, settings.secret_key, algorithms=[ALGORITHM])
+    except JWTError:
+        return
+    remaining = int(payload.get("exp", 0) - time.time())
+    if remaining > 0:
+        await redis.set(f"revoked_token:{_token_digest(param or token)}", "1", ex=remaining)
+
+
+async def _token_revoked(token: str, payload: dict) -> bool:
+    epoch, revoked = await redis.mget(f"auth_epoch:{payload.get('sub')}", f"revoked_token:{_token_digest(token)}")
+    if revoked is not None:
+        return True
+    if epoch is not None and int(payload.get("iat_ms", 0)) <= int(epoch):
+        return True
+    return False
+
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
@@ -97,6 +137,8 @@ async def authenticate_user(email: str, password: str) -> Union[User, bool]:
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
+    # Millisecond issue time, compared with auth_epoch (see _token_revoked).
+    to_encode.setdefault("iat_ms", int(time.time() * 1000))
     if expires_delta:
         expire = datetime.utcnow() + expires_delta
     else:
@@ -122,6 +164,8 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
         token_data = TokenData(email=email)
     except JWTError:
         raise credentials_exception
+    if await _token_revoked(token, payload):
+        raise credentials_exception
     user = await get_user_from_mail(email=token_data.email)
     if user is None:
         raise credentials_exception
@@ -136,6 +180,8 @@ async def get_current_moderator(token: str = Depends(oauth2_scheme)):
             raise credentials_exception
         token_data = TokenData(email=email)
     except JWTError:
+        raise credentials_exception
+    if await _token_revoked(token, payload):
         raise credentials_exception
     user = await get_user_from_mail(email=token_data.email)
     if user is None:
@@ -163,6 +209,8 @@ async def get_current_user_optional(token: str = Depends(oauth2_scheme)) -> User
         token_data = TokenData(email=email)
     except JWTError:
         return None
+    if await _token_revoked(token, payload):
+        return None
     user = await get_user_from_mail(email=token_data.email)
     if user is None:
         return None
@@ -177,6 +225,8 @@ async def check_token(token: str = Depends(oauth2_scheme)):
             raise credentials_exception
         token_data = TokenData(email=email)
     except JWTError:
+        raise credentials_exception
+    if await _token_revoked(token, payload):
         raise credentials_exception
     return token_data.email
 
