@@ -26,8 +26,9 @@ async def create_quiztivity(data: QuizTivityInput, user: User = Depends(get_curr
 
 
 @router.get("/{uuid}", response_model_exclude={"user": ...})
-async def get_quiztivity(uuid: UUID) -> QuizTivity:
-    quiztivity = await QuizTivity.objects.get_or_none(id=uuid)
+async def get_quiztivity(uuid: UUID, user: User = Depends(get_current_user)) -> QuizTivity:
+    # Owners only. Everybody else goes through a share, which enforces expiry/revocation.
+    quiztivity = await QuizTivity.objects.get_or_none(id=uuid, user=user)
     if quiztivity is None:
         raise HTTPException(status_code=404, detail="QuizTivity not found")
     return quiztivity
@@ -44,8 +45,8 @@ async def put_quiztivity(data: QuizTivityInput, uuid: UUID, user: User = Depends
 
 
 @router.delete("/{uuid}")
-async def delete_quiztivity(uuid: UUID):
-    quiztivity = await QuizTivity.objects.get_or_none(id=uuid)
+async def delete_quiztivity(uuid: UUID, user: User = Depends(get_current_user)):
+    quiztivity = await QuizTivity.objects.get_or_none(id=uuid, user=user)
     if quiztivity is None:
         raise HTTPException(status_code=404, detail="QuizTivity not found")
     await quiztivity.delete()
