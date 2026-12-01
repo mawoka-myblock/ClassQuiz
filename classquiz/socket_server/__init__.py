@@ -440,10 +440,18 @@ async def submit_answer(sid: str, data: dict):
             abs(diff) - latency,
             int(float(game_data.questions[question_index].time)),
         )
-        score = min(score, 1000)
+        # An answer after the time is up gets no points, but must not cost any either
+        score = max(0, min(score, 1000))
         multiplier = game_data.questions[question_index].score_multiplier
         score = score * (multiplier if multiplier is not None else 1)  # include multiplier or set 1 if unavailable
         score = round(score)
+    # Two submissions arriving together both pass the check above, so the answer is claimed in one step here
+    first_answer = await redis.set(
+        f"game_session:{session['game_pin']}:{question_index}:answered:{session['username']}", "1", nx=True, ex=7200
+    )
+    if not first_answer:
+        await sio.emit("already_replied", room=sid)
+        return
     await redis.hincrby(f"game_session:{session['game_pin']}:player_scores", session["username"], score)
     answer_data = AnswerData(
         username=session["username"],

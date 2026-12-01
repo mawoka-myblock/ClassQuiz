@@ -49,6 +49,8 @@ async def submit_answer_fn(data_answer: int, game_pin: str, player_id: str, now:
         )
         if score > 1000:
             score = 1000
+        if score < 0:
+            score = 0
     await redis.set(f"answer_given:{player_id}:{game.current_question}", "True", ex=600)
     await redis.hincrby(f"game_session:{game_pin}:player_scores", username, score)
     answer_data = AnswerData(
