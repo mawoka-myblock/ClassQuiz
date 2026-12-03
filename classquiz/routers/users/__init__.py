@@ -23,6 +23,8 @@ from classquiz.auth import (
     get_password_hash,
     verify_password,
     get_current_user,
+    revoke_all_tokens,
+    revoke_token,
 )
 from classquiz.cache import clear_cache_for_account
 from classquiz.config import redis, settings, meilisearch
@@ -48,6 +50,7 @@ class RouteUser(pydantic.BaseModel):
 
 async def _sign_out_everywhere(user: User) -> None:
     await UserSession.objects.filter(user=user).delete()
+    await revoke_all_tokens(user.email)
     await clear_cache_for_account(user)
 
 
@@ -97,6 +100,7 @@ async def logout(request: Request, response: Response):
     remember_token = request.cookies.get("rememberme_token")
     if remember_token is not None:
         await UserSession.objects.filter(session_key=remember_token).delete()
+    await revoke_token(request.cookies.get("access_token"))
     response.delete_cookie("access_token")
     response.delete_cookie("expiry")
     response.delete_cookie("rememberme")
@@ -132,8 +136,7 @@ async def change_password(
         raise HTTPException(status_code=400, detail="Incorrect password")
     user.password = get_password_hash(password_data.new_password)
     await user.update()
-    await clear_cache_for_account(user)
-    await UserSession.objects.filter(user=user).delete()
+    await _sign_out_everywhere(user)
     response.delete_cookie("access_token")
     response.delete_cookie("expiry")
     response.delete_cookie("rememberme")
