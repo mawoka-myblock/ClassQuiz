@@ -17,9 +17,9 @@
         "see_all_quizzes": "Sieh all deine Quizze",
         "students_site": "Seite der Schüler*innen",
         "teachers_site": "Seite der Lehrer*innen",
-        "no_tracking_content": "Andere tracken dich und senden diese Informationen an Dritte, aber ClassQuiz nicht.",
-        "quiz_results_downloadable_content": "Quiz-Ergebnisse können einfach in Form einer Excel-Tabelle heruntergeladen werden (Wusste gar nicht, dass andere dies nicht können)",
-        "multilingual_content": "ClassQuiz ist jetzt schon komplett in Englisch, Deutsch, Türkisch, Französisch, norwegischem Bokmål und Italienisch verfügbar, wobei es auch teilweise in Indonesisch und Katalanisch verfügbar ist.",
+        "no_tracking_content": "Andere tracken dich und senden diese Informationen an Dritte, aber ClassQuiz nicht. Alle Daten bleiben auf diesem Server.",
+        "quiz_results_downloadable_content": "Quiz-Ergebnisse können einfach in Form einer Excel-Tabelle heruntergeladen werden (Wusste gar nicht, dass andere dies nicht können), oder aber auch direkt in ClassQuiz gespeichert werden.",
+        "multilingual_content": "ClassQuiz ist jetzt schon komplett in Englisch, Deutsch, Türkisch, Französisch, norwegischem Bokmål, Italienisch und vielen weitern Sprachen dank der tollen Community verfügbar!",
         "no_tracking": "Kein Tracking",
         "self_hostable": "Self-hostbar",
         "german_server": "Deutscher Server",
@@ -40,18 +40,20 @@
         "list_winners": "Gewinner auflisten",
         "get_ranking_and_winners": "Die Rangliste einsehen und sehen, wer gewonnen hat",
         "why_classquiz": "Warum ClassQuiz?",
-        "self_hostable_content": "ClassQuiz kann einfach selber gehostet werden, sodass die Daten alle in deiner Hand sind!",
-        "user_friendly_content": "ClassQuiz probiert so benutzerfreundlich zu sein, sodass es für jeden einfach zu benutzen ist.",
-        "completely_free_content": "ClassQuiz ist für den Benutzer komplett kostenlos und ohne irgendwelche kostenpflichtigen Abonnements oder nervige Weiterleitungen auf Upgrade-Seiten, obwohl eine Spende trotzdem erwünscht ist.",
+        "self_hostable_content": "ClassQuiz kann einfach selber gehostet werden, sodass die Daten alle in deiner Hand sind! Folge dafür einfach der Anleitung in der Dokumentation.",
+        "user_friendly_content": "ClassQuiz probiert so benutzerfreundlich zu sein, sodass es für jeden einfach zu benutzen ist. Bildung sollte Spaß machen und nicht überladen sein.",
+        "completely_free_content": "ClassQuiz ist für den Benutzer komplett kostenlos und ohne irgendwelche kostenpflichtigen Abonnements oder nervige Weiterleitungen auf Upgrade-Seiten, obwohl eine Spende trotzdem erwünscht ist. Alle verdienen es, gut zu unterrichten, ohne zu bezahlen. Alle verdienen es, besser unterrichtet zu werden. Bildung ist die Zukunft.",
         "dark_mode_content": "Eines der wichtigsten Features, die eine Webseite haben kann!",
         "german_server_content": "ClassQuiz' Server stehen in Deutschland und werden von netcup betrieben.",
         "community_driven_content": "ClassQuiz hängt von der Community ab, die ClassQuiz mit Spenden, Feature-Requests, Übersetzungen und mehr versorgt! Du kannst auch ein Teil der ClassQuiz-Community werden!",
-        "download_quizzes_content": "Quiz können als einzelne Datei heruntergeladen werden und jederzeit importiert werden. Das ermöglicht dir, einfach Quiz auf andere Instanzen von ClassQuiz umzuziehen.",
+        "download_quizzes_content": "Quiz können als einzelne Datei heruntergeladen werden und jederzeit importiert werden. Das ermöglicht dir, einfach Quiz auf andere Instanzen von ClassQuiz umzuziehen ohne, auf einen Betreiber angewiesen zu sein. Deine Quiz gehören dir.",
         "community_driven": "Von der Community betrieben",
         "download_quizzes": "Quiz herunterladen",
         "how_does_classquiz_work": "Wie funktioniert ClassQuiz überhaupt?",
         "no_player_limit": "Kein Spieler-Limit",
-        "no_player_limit_content": "ClassQuiz hat kein künstliches Spieler-Limit. In der Theorie, 1000+ Spielerinnen und Spieler könnten ein Quiz gleichzeitig spielen, in der Praxis ist es aber nur für 300 Spielerinnen und Spieler pro Quiz getestet."
+        "no_player_limit_content": "ClassQuiz hat kein künstliches Spieler-Limit. In der Theorie, 1000+ Spielerinnen und Spieler könnten ein Quiz gleichzeitig spielen, in der Praxis ist es aber nur für 300 Spielerinnen und Spieler pro Quiz getestet.",
+        "translations": "Übersetzer deine Quiz in verschiedene Sprachen",
+        "translations_content": "Du kannst deine Quiz in verschiedene Sprachen übersetzen, sodass internationale Spielerinnen und Spieler das gleiche Quiz in verschiedenen Sprachen spielen können."
     },
     "overview_page": {
         "created_at": "Erstellt am",
@@ -200,7 +202,9 @@
         "info": "Info",
         "like": "Like",
         "like_plural": "Likes",
-        "player": "Spieler"
+        "player": "Spieler",
+        "leave_game": "Spiel verlassen",
+        "stay": "Bleiben"
     },
     "editor": {
         "time_in_seconds": "Zeit in Sekunden",
@@ -233,7 +237,20 @@
         "enable_reorder": "Fragen Umsortieren",
         "disable_reorder": "Umsortieren beenden",
         "advanced_settings": "Erweiterte Einstellungen",
-        "hide_question_results": "Frageergebnisse ausblenden?"
+        "hide_question_results": "Frageergebnisse ausblenden?",
+        "edit_language": "Zu bearbeitende Sprache",
+        "not_translated": "Noch nicht vollständig übersetzt",
+        "structure_locked": "Antworten können nur in der Standardsprache hinzugefügt, entfernt oder bearbeitet werden",
+        "translations_title": "Übersetzungen",
+        "translations_hint": "Biete dieses Quiz in verschiedenen Sprachen an. Spielerinnen und Spieler suchen sich dann die Sprache beim Beitreten aus.",
+        "default_language": "Standardsprache",
+        "default_language_short": "standard",
+        "default_language_not_set": "Nicht ausgewählt",
+        "default_language_conflict": "Die Sprache hat derzeit übersetzte Inhalte. Sie als die Standardsprache einzustellen wird diese Inhalte entfernen. Trotzdem fortfahren?",
+        "add_language": "Sprache hinzufügen…",
+        "remove_language": "Sprache entfernen",
+        "translations_disable_warning": "Übersetzungen zu deaktivieren wird alle übersetzten Inhalte entfernen. Trotzdem fortfahren?",
+        "translations_copy_hint": "Neue Sprachen starten mit einer Kopie des originalen Titels, Beschreibung und Fragen."
     },
     "import": {
         "need_help": "",
@@ -312,7 +329,9 @@
         "points_added": "Hinzugefügte Punkte",
         "your_place": "Du hast den {{place}} Platz erreicht!",
         "players_waiting": "Es wartet {{count}} Spieler*in",
-        "players_waiting_plural": "{{count}} Spieler*innen sind am warten"
+        "players_waiting_plural": "{{count}} Spieler*innen sind am warten",
+        "host_left": "Der Host scheint das Spiel verlassen zu haben. Das Spiel geht weiter, sobald der Host zurückkommt.",
+        "leave_confirm": "Wirklich das Spiel verlassen?"
     },
     "editor_page": {
         "add_an_answer": "Antwort hinzufügen",
@@ -369,7 +388,7 @@
         "player_count": "Spieleranzahl",
         "no_results_so_far": "Noch keine Ergebnisse gespeichert...",
         "general_overview": {
-            "sentence": "Das Quiz \"{{title}}\", welches am {{date}} gestartet wurde, hatte {{player_count}} Spieler mit einem durchschnittlichen Score von {{average_score}}."
+            "sentence": "Das Quiz \"<b>{{title}}</b>\", welches am <b>{{date}}</b> gestartet wurde, hatte <b>{{player_count}}</b> Spieler mit einem durchschnittlichen Score von <b>{{average_score}}</b>."
         }
     },
     "result_page": {
