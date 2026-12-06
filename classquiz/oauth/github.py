@@ -31,6 +31,23 @@ class Plan(BaseModel):
     private_repos: int
 
 
+def select_verified_email(emails: object) -> str | None:
+    if not isinstance(emails, list):
+        return None
+    first_verified = None
+    for entry in emails:
+        if not isinstance(entry, dict):
+            continue
+        email = entry.get("email")
+        if entry.get("verified") is not True or not isinstance(email, str):
+            continue
+        if entry.get("primary") is True:
+            return email
+        if first_verified is None:
+            first_verified = email
+    return first_verified
+
+
 class GitHubOauthResponse(BaseModel):
     login: str
     id: int
@@ -104,6 +121,10 @@ async def auth(request: Request, response: Response):
     resp = await oauth.github.get("user", token=token)
     data = resp.json()
     user_data = GitHubOauthResponse(**data)
+    if user_data.email is None:
+        emails_resp = await oauth.github.get("user/emails", token=token)
+        if emails_resp.status_code == 200:
+            user_data.email = select_verified_email(emails_resp.json())
     if user_data.email is None:
         return RedirectResponse("/account/oauth-error?error=email")
         # REGISTER USER
