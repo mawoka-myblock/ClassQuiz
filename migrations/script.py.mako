@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2023 Marlon W (Mawoka)
+# SPDX-FileCopyrightText: 2026 Marlon W (Mawoka)
 #
 # SPDX-License-Identifier: MPL-2.0
 

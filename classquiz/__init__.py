@@ -34,6 +34,7 @@ from classquiz.routers import (
     quiztivity,
     pixabay,
     moderation,
+    quiz_templates,
 )
 from classquiz.socket_server import sio
 from classquiz.helpers import meilisearch_init
@@ -131,4 +132,7 @@ app.include_router(
 )
 app.include_router(avatar.router, tags=["avatar"], prefix="/api/v1/avatar", include_in_schema=True)
 app.include_router(admin.router, tags=["admin"], prefix="/api/v1/admin", include_in_schema=True)
+app.include_router(
+    quiz_templates.router, tags=["quiz_templates"], prefix="/api/v1/quiz-templates", include_in_schema=True
+)
 app.mount("/", ASGIApp(sio))

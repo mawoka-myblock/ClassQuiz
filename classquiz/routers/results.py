@@ -31,8 +31,7 @@ async def get_results_by_quiz(quiz_id: UUID, user: User = Depends(get_current_us
     res = await GameResults.objects.all(user=user.id, quiz=quiz_id)
     if res is None:
         raise HTTPException(status_code=404, detail="Game Result not found")
-    else:
-        return res
+    return res
 
 
 @router.get("/{game_id}")
@@ -40,8 +39,7 @@ async def get_game_result(game_id: UUID, user: User = Depends(get_current_user))
     res = await GameResults.objects.select_related(GameResults.quiz).get_or_none(user=user.id, id=game_id)
     if res is None:
         raise HTTPException(status_code=404, detail="Game Result not found")
-    else:
-        return res
+    return res
 
 
 class _SetNoteInput(BaseModel):

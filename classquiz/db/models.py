@@ -54,7 +54,12 @@ class User(ormar.Model):
     avatar: bytes = ormar.LargeBinary(max_length=25000, represent_as_base64_str=True)
     github_user_id: int | None = ormar.Integer(nullable=True)
     require_password: bool = ormar.Boolean(default=True, nullable=False)
-    backup_code: str = ormar.String(max_length=64, min_length=64, nullable=False, default=lambda: os.urandom(32).hex())
+    backup_code: str = ormar.String(
+        max_length=64,
+        min_length=64,
+        nullable=False,
+        default=lambda: os.urandom(32).hex(),
+    )
 
     totp_secret: str | None = ormar.String(max_length=32, min_length=32, nullable=True, default=None)
     storage_used: int = ormar.BigInteger(nullable=False, default=0, minimum=0)
@@ -715,3 +720,61 @@ class Rating(ormar.Model):
         metadata=metadata,
         database=database,
     )
+
+
+class QuizTemplateData(BaseModel):
+    background_color: str | None = None
+    background_image: str | None = None
+    cover_image: str | None = None
+    answer_colors: list[str | None] = [None, None, None, None]
+
+    @field_validator("background_color", mode="before")
+    @classmethod
+    def valid_background_color(cls, v: str | None) -> str | None:
+        return hex_color_or_none(v)
+
+    @field_validator("background_image", mode="before")
+    @classmethod
+    def valid_background_image(cls, v: str | None) -> str | None:
+        return css_safe_image_or_none(v)
+
+    @field_validator("cover_image", mode="before")
+    @classmethod
+    def valid_cover_image(cls, v: str | None) -> str | None:
+        return css_safe_image_or_none(v)
+
+    @field_validator("answer_colors", mode="before")
+    @classmethod
+    def valid_answer_colors(cls, v: list[str | None] | None) -> list[str | None]:
+        if not isinstance(v, list):
+            return []
+        return [hex_color_or_none(c) for c in v]
+
+
+class QuizTemplate(ormar.Model):
+    id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4())
+    user: uuid.UUID | User = ormar.ForeignKey(User)
+    created_at: datetime = ormar.DateTime(nullable=False, default=datetime.now())
+    updated_at: datetime = ormar.DateTime(on_update=datetime.now(), nullable=False, default=datetime.now())
+    title: str = ormar.Text(nullable=False)
+    template: Json[QuizTemplateData] = ormar.JSON(nullable=False)
+
+    ormar_config = ormar.OrmarConfig(
+        tablename="quiz_template",
+        metadata=metadata,
+        database=database,
+        order_by=["-updated_at"],
+    )
+
+
+class CreateQuizTemplate(BaseModel):
+    title: str
+    template: QuizTemplateData
+
+
+class PublicQuizTemplate(BaseModel):
+    id: uuid.UUID
+    title: str
+    template: QuizTemplateData
+    created_at: datetime
+    updated_at: datetime
