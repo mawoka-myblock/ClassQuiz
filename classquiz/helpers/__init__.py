@@ -43,7 +43,7 @@ async def get_meili_data(quiz: Quiz) -> dict[str, Any]:
 
 async def generate_spreadsheet(
     quiz_results: dict[str, Any],
-    quiz: Quiz,
+    questions: list[dict[str, Any]],
     player_fields: dict[str, Any],
     player_scores: dict[str, Any],
 ) -> BytesIO:
@@ -72,7 +72,7 @@ async def generate_spreadsheet(
     _ = worksheet.write(0, 4, "Correct answers")
     _ = worksheet.write(0, 5, "Wrong answers")
     for i, _ in enumerate(quiz_results):
-        question = quiz.questions[i]
+        question = questions[i]
         try:
             answer_data = quiz_results[str(i)]
         except KeyError:

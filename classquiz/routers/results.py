@@ -18,11 +18,7 @@ router = APIRouter()
 async def list_game_results(
     user: User = Depends(get_current_user),
 ) -> list[GameResults]:
-    results = (
-        await GameResults.objects.select_related(GameResults.quiz)
-        .order_by(GameResults.timestamp.desc())
-        .all(user=user.id)
-    )
+    results = await GameResults.objects.order_by(GameResults.timestamp.desc()).all(user=user.id)
     return results
 
 
@@ -36,7 +32,7 @@ async def get_results_by_quiz(quiz_id: UUID, user: User = Depends(get_current_us
 
 @router.get("/{game_id}")
 async def get_game_result(game_id: UUID, user: User = Depends(get_current_user)) -> GameResults:
-    res = await GameResults.objects.select_related(GameResults.quiz).get_or_none(user=user.id, id=game_id)
+    res = await GameResults.objects.get_or_none(user=user.id, id=game_id)
     if res is None:
         raise HTTPException(status_code=404, detail="Game Result not found")
     return res

@@ -241,15 +241,19 @@ async def export_quiz_answers(export_token: str, game_pin: str):
         raise HTTPException(status_code=404, detail="export token not found")
     data = json.loads(data)
     data2 = await redis.get(f"game:{game_pin}")
+    if data2 is None:
+        raise HTTPException(status_code=404, detail="game not found")
+    # The spreadsheet is built from the game's own copy of the quiz, as it was played. The quiz
+    # itself may have been changed, shortened, deleted or made private since the game started.
     game_data = PlayGame.model_validate_json(data2)
-    quiz = await Quiz.objects.get_or_none(id=game_data.quiz_id)
-    if quiz is None:
-        raise HTTPException(status_code=404, detail="quiz not found")
 
     player_fields = await redis.hgetall(f"game:{game_pin}:players:custom_fields")
     score_data = await redis.hgetall(f"game_session:{game_pin}:player_scores")
     spreadsheet = await generate_spreadsheet(
-        quiz=quiz, quiz_results=data, player_fields=player_fields, player_scores=score_data
+        questions=[question.model_dump(mode="json") for question in game_data.questions],
+        quiz_results=data,
+        player_fields=player_fields,
+        player_scores=score_data,
     )
 
     def iter_file():
@@ -260,7 +264,7 @@ async def export_quiz_answers(export_token: str, game_pin: str):
         iter_file(),
         media_type="application/vnd.ms-excel",
         headers={
-            "Content-Disposition": f"attachment;filename=ClassQuiz-{urllib.parse.quote(quiz.title)}-{datetime.now().strftime('%m-%d-%Y')}.xlsx"  # noqa: E501
+            "Content-Disposition": f"attachment;filename=ClassQuiz-{urllib.parse.quote(game_data.title)}-{datetime.now().strftime('%m-%d-%Y')}.xlsx"  # noqa: E501
         },
     )
 
