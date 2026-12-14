@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import type { EditorData } from '$lib/quiz_types';
+	import type { EditorData, PublicQuizTemplate } from '$lib/quiz_types';
 	import { getLocalization } from '$lib/i18n';
 	import Spinner from '$lib/Spinner.svelte';
 	import { createTippy } from 'svelte-tippy';
@@ -14,6 +14,8 @@ SPDX-License-Identifier: MPL-2.0
 		remove_language as remove_language_data,
 		seed_language
 	} from '$lib/editor/translations';
+	import SaveTemplate from '$lib/editor/templates/save.svelte';
+	import SelectTemplate from '$lib/editor/templates/select_template.svelte';
 
 	const { t } = getLocalization();
 
@@ -23,9 +25,10 @@ SPDX-License-Identifier: MPL-2.0
 	interface Props {
 		edit_id: string;
 		data: EditorData;
+		template_data?: PublicQuizTemplate
 	}
 
-	let { edit_id = $bindable(), data = $bindable() }: Props = $props();
+	let { edit_id = $bindable(), data = $bindable(), template_data = $bindable() }: Props = $props();
 
 	let custom_bg_color = $state(Boolean(data.background_color));
 	const tippy = createTippy({
@@ -94,7 +97,7 @@ SPDX-License-Identifier: MPL-2.0
 	<div
 		class="rounded-lg bg-white w-full h-full border-gray-500 dark:bg-gray-700 flex flex-col overflow-hidden"
 	>
-		<div class="h-fit bg-gray-300 rounded-t-lg dark:bg-gray-500 shrink-0">
+		<div class="h-fit bg-gray-300 rounded-t-lg dark:bg-gray-500 shrink-0 grid grid-cols-3">
 			<div class="flex align-middle p-4 gap-3">
 				<span
 					class="inline-block bg-gray-600 w-4 h-4 rounded-full hover:bg-red-400 transition"
@@ -105,6 +108,12 @@ SPDX-License-Identifier: MPL-2.0
 				<span
 					class="inline-block bg-gray-600 w-4 h-4 rounded-full hover:bg-green-400 transition"
 				></span>
+			</div>
+			<div class="mx-auto my-auto">
+				<SelectTemplate {data} bind:template={template_data} />
+			</div>
+			<div class="ml-auto my-auto mr-4">
+				<SaveTemplate {data} bind:template={template_data} />
 			</div>
 		</div>
 		<div
@@ -272,7 +281,11 @@ SPDX-License-Identifier: MPL-2.0
 						{$t('editor.translations_hint')}
 					</p>
 					<p class="text-gray-600 dark:text-gray-300">
-						<a href="/docs/features/translation" target="_blank" class="font-bold text-blue-400 underline">{$t('editor.visit_docs')}</a>
+						<a
+							href="/docs/features/translation"
+							target="_blank"
+							class="font-bold text-blue-400 underline">{$t('editor.visit_docs')}</a
+						>
 					</p>
 					<div class="flex items-center justify-center gap-3">
 						<label

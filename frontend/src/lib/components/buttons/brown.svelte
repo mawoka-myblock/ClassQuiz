@@ -13,6 +13,8 @@ SPDX-License-Identifier: MPL-2.0
 		type?: 'button' | 'submit' | 'reset';
 		children?: import('svelte').Snippet;
 		onclick?: (event: MouseEvent) => void;
+		onmousedown?: (event: MouseEvent) => void;
+		arialabel?: string
 	}
 
 	let {
@@ -22,7 +24,9 @@ SPDX-License-Identifier: MPL-2.0
 		target = '_self',
 		type = 'button',
 		children,
-		onclick
+		onclick,
+		onmousedown,
+		arialabel
 	}: Props = $props();
 </script>
 
@@ -31,6 +35,7 @@ SPDX-License-Identifier: MPL-2.0
 		{href}
 		{target}
 		{disabled}
+		{onmousedown}
 		class:opacity-50={disabled}
 		class:cursor-not-allowed={disabled}
 		class:pointer-events-none={disabled}
@@ -38,6 +43,7 @@ SPDX-License-Identifier: MPL-2.0
 		{onclick}
 		class:flex
 		class:justify-center={flex}
+		aria-label={arialabel}
 	>
 		{@render children?.()}
 	</a>
@@ -49,6 +55,8 @@ SPDX-License-Identifier: MPL-2.0
 		{onclick}
 		class:flex
 		class:justify-center={flex}
+		{onmousedown}
+		aria-label={arialabel}
 	>
 		{@render children?.()}
 	</button>

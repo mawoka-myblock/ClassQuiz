@@ -7,8 +7,8 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { run, preventDefault } from 'svelte/legacy';
 
-	import type { Answer, EditorData } from '../quiz_types';
-	import { QuizQuestionType } from '../quiz_types';
+	import type { Answer, EditorData, PublicQuizTemplate } from '../quiz_types';
+	import { QuizQuestionType, DEFAULT_COLORS } from '../quiz_types';
 	import { fade } from 'svelte/transition';
 	import { reach } from 'yup';
 	import { ABCDQuestionSchema } from '$lib/yupSchemas';
@@ -17,17 +17,17 @@ SPDX-License-Identifier: MPL-2.0
 
 	const { t } = getLocalization();
 
-	const default_colors = ['#D6EDC9', '#B07156', '#7F7057', '#4E6E58'];
-
 	interface Props {
 		selected_question: number;
 		check_choice?: boolean;
 		data: EditorData;
 		structure_locked?: boolean; // when translation selected, then color and right/wrong toggle are deactivated to prevent conflict with main default version
+		template?: PublicQuizTemplate;
 	}
 
 	let {
 		selected_question,
+		template,
 		check_choice = false,
 		data = $bindable(),
 		structure_locked = false
@@ -49,7 +49,7 @@ SPDX-License-Identifier: MPL-2.0
 	const get_empty_answer = (i: number): Answer => {
 		return {
 			answer: '',
-			color: default_colors[i],
+			color: template?.template?.answer_colors[i] ?? DEFAULT_COLORS[i],
 			right: false
 		};
 	};
@@ -61,7 +61,7 @@ SPDX-License-Identifier: MPL-2.0
 	const set_colors_if_unset = () => {
 		for (let i = 0; i < data.questions[selected_question].answers.length; i++) {
 			if (!data.questions[selected_question].answers[i].color) {
-				data.questions[selected_question].answers[i].color = default_colors[i];
+				data.questions[selected_question].answers[i].color = DEFAULT_COLORS[i];
 			}
 		}
 	};
@@ -172,7 +172,7 @@ SPDX-License-Identifier: MPL-2.0
 					type="color"
 					bind:value={answer.color}
 					oncontextmenu={preventDefault(() => {
-						answer.color = default_colors[index];
+						answer.color = DEFAULT_COLORS[index];
 					})}
 				/>
 			</div>
