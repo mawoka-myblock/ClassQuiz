@@ -9,7 +9,7 @@ SPDX-License-Identifier: MPL-2.0
 Contains only the sid (socket.io session-id) of {PLAYER_NAME}
 (see below for the rejoin-token).
 
-## game_session:{GAME_PIN}:players:{PLAYER_NAME}:token [string]
+## game_session:{GAME_PIN}:player_token:{PLAYER_NAME} [string]
 
 A random per-player token which is also stored in the player's browser.
 Joining again later with a different socket-session (page refresh, network
