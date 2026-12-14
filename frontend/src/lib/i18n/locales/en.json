@@ -199,7 +199,9 @@
         "dislike_plural": "Dislikes",
         "play_plural": "Plays",
         "info": "Info",
-        "player": "Player"
+        "player": "Player",
+        "template": "Template",
+        "template_plural": "Templates"
     },
     "editor": {
         "time_in_seconds": "Time in seconds",
@@ -245,7 +247,15 @@
         "translations_disable_warning": "Disabling translations removes all existing translations. Continue?",
         "translations_copy_hint": "New languages start with a copy of the original title, description and questions.",
         "hide_question_results": "Hide question results?",
-        "visit_docs": "Visit the docs"
+        "visit_docs": "Visit the docs",
+        "current_template": "Current template: {{title}}",
+        "select_template": "Select template",
+        "no_templates_yet": "No templates yet",
+        "no_templates_note": "Save your current design with \"Save as template\" to reuse it here.",
+        "add_new_template": "Add new template",
+        "updated_successfully": "Updated successfully!",
+        "saved_successfully": "Saved successfully!",
+        "save_as_template": "Save as template"
     },
     "import_page": {
         "need_help": "Need help?",

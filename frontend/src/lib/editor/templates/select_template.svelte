@@ -10,9 +10,12 @@ SPDX-License-Identifier: MPL-2.0
 	import { fly } from 'svelte/transition';
 	import { DEFAULT_COLORS, type EditorData, type PublicQuizTemplate } from '$lib/quiz_types';
 	import tippy from 'svelte-tippy';
+	import { getLocalization } from '$lib/i18n';
 
 	let { data, template = $bindable() }: { data: EditorData; template?: PublicQuizTemplate } =
 		$props();
+
+	const { t } = getLocalization();
 
 	let dropdown_open = $state(false);
 	let templates: null | undefined | PublicQuizTemplate[] = $state(undefined); // undefined initial, null loading
@@ -54,9 +57,9 @@ SPDX-License-Identifier: MPL-2.0
 >
 	<BrownButton onclick={() => (dropdown_open = !dropdown_open)}>
 		{#if template?.title && template.title !== ''}
-			Current template: {template.title}
+			{$t('editor.current_template', { title: template.title })}
 		{:else}
-			Select template
+			{$t('editor.select_template')}
 		{/if}
 		<!-- heroicons/chevron-down -->
 		<svg
@@ -75,12 +78,12 @@ SPDX-License-Identifier: MPL-2.0
 	{#if dropdown_open}
 		<div
 			class="absolute left-1/2 top-full z-50 mt-2 -translate-x-1/2
-                w-[26rem] max-w-[80vw] max-h-96 overflow-y-auto
+                w-104 max-w-[80vw] max-h-96 overflow-y-auto
                 bg-white dark:bg-gray-600 border border-gray-500 rounded-lg shadow-2xl"
 			transition:fly={{ duration: 100, y: -10 }}
 		>
 			<p class="px-3 pt-3 text-sm font-semibold text-gray-600 dark:text-gray-300">
-				Templates
+				{$t('words.template', { count: 2 })}
 			</p>
 			{#if templates === null}
 				<div class="flex justify-center p-6">
@@ -88,9 +91,9 @@ SPDX-License-Identifier: MPL-2.0
 				</div>
 			{:else if templates && templates.length === 0}
 				<div class="p-6 text-center text-sm text-gray-600 dark:text-gray-300">
-					<p class="font-medium">No templates yet</p>
+					<p class="font-medium">{$t('editor.no_templates_yet')}</p>
 					<p class="mt-1">
-						Save your current design with “Save as template” to reuse it here.
+						{$t('editor.no_templates_note')}
 					</p>
 				</div>
 			{:else if templates}
@@ -152,7 +155,7 @@ SPDX-License-Identifier: MPL-2.0
 							/>
 						</svg>
 						<p class="truncate text-sm font-medium text-black dark:text-white">
-							Add new template
+							{$t('editor.add_new_template')}
 						</p>
 					</button>
 				</div>

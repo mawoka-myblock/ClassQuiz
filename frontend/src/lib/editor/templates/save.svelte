@@ -14,9 +14,12 @@ SPDX-License-Identifier: MPL-2.0
 	import BrownButton from '$lib/components/buttons/brown.svelte';
 	import { is_id } from '$lib/ids';
 	import tippy from 'svelte-tippy';
+	import { getLocalization } from '$lib/i18n';
 
 	let { data, template = $bindable() }: { data: EditorData; template?: PublicQuizTemplate } =
 		$props();
+
+	const { t } = getLocalization();
 
 	let save_clicked = $state(false);
 	let title = $state('');
@@ -106,9 +109,9 @@ SPDX-License-Identifier: MPL-2.0
 			onmousedown={(e) => e.preventDefault()}
 		>
 			{#if is_edit}
-				Update
+				{$t('words.update')}
 			{:else}
-				Save
+				{$t('words.save')}
 			{/if}</BrownButton
 		>
 	{:else if is_edit}
@@ -122,9 +125,9 @@ SPDX-License-Identifier: MPL-2.0
 					disabled={saved_succesfully || !template_available}
 				>
 					{#if saved_succesfully}
-						Updates successfully!
+						{$t('editor.updated_successfully')}
 					{:else}
-						Update
+						{$t('words.update')}
 					{/if}</BrownButton
 				>
 			</div>
@@ -159,9 +162,9 @@ SPDX-License-Identifier: MPL-2.0
 			disabled={saved_succesfully || !template_available}
 		>
 			{#if saved_succesfully}
-				Saved successfully!
+				{$t('editor.saved_successfully')}
 			{:else}
-				Save as template
+				{$t('editor.save_as_template')}
 			{/if}</BrownButton
 		>
 	{/if}
