@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <script lang="ts">
 	import type { Markdown } from '$lib/quiztivity/types';
-	import { marked } from 'marked';
+	import { render_markdown } from '$lib/quiztivity/sanitize';
 	import { browser } from '$app/environment';
 
 	interface Props {
@@ -21,7 +21,7 @@ SPDX-License-Identifier: MPL-2.0
 		};
 	}
 
-	let rendered_html = $derived(browser ? marked.parse(data.markdown) : '');
+	let rendered_html = $derived(browser ? render_markdown(data.markdown) : '');
 </script>
 
 <div class="w-full h-[70vh] flex flex-row p-4 gap-4">
