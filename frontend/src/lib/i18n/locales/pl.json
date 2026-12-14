@@ -26,7 +26,7 @@
         "dark_mode": "Tryb ciemny",
         "get_a_quiz": "1. Pozyskaj quiz",
         "find_or_explore": "Znajdź (lub odkryj) quizy stworzone lub zaimportowane przez innych ludzi",
-        "import_quiz_from_kahoot_and_edit": "Zaimportuj quiz z Kahoot! i edytuj go w ClassQuiz",
+        "import_quiz_from_kahoot_and_edit": "Importuj quizy z Kahoot! i edytuj je w ClassQuiz",
         "play_quiz": "2. Uruchom quiz",
         "select_answer": "Wybierz odpowiedź",
         "choose_answer_wisely": "Wybierz mądrze swoją odpowiedź",
@@ -35,23 +35,25 @@
         "list_winners": "Lista zwycięzców",
         "get_ranking_and_winners": "Poznaj ranking i zobacz kto wygrał",
         "why_classquiz": "Dlaczego ClassQuiz?",
-        "no_tracking_content": "Inni śledzą Cię i wysyłają te informacje do stron trzecich, ale ClassQuiz tego nie robi.",
-        "self_hostable_content": "ClassQuiz może być łatwo hostowany samodzielnie, więc dane są tylko pod Twoją kontrolą!",
-        "user_friendly_content": "ClassQuiz jest prosty, więc może być używany przez każdego.",
-        "completely_free_content": "ClassQuiz jest całkowicie darmowy (dla użytkownika), bez żadnych płatnych planów czy irytujących przekierowań do strony z aktualizacjami. Darowizny są bardzo mile widziane.",
+        "no_tracking_content": "Inni śledzą cię i przekazują te informacje innym firmom, ale ClassQuiz tego nie robi. Wszystkie dane zostają na tym serwerze.",
+        "self_hostable_content": "ClassQuiz można łatwo uruchomić na własnym serwerze, dzięki czemu tylko ty kontrolujesz dane! Wystarczy postępować zgodnie z instrukcjami w dokumentacji.",
+        "user_friendly_content": "ClassQuiz ma być prosty, żeby każdy mógł z niego korzystać. Nauka powinna być przyjemna, a nie przeładowana.",
+        "completely_free_content": "ClassQuiz jest całkowicie bezpłatny (dla użytkownika), bez płatnych planów i irytujących przekierowań na stronę z ofertą premium. Darowizny są bardzo mile widziane. Każdy powinien móc dobrze uczyć bez płacenia. Każdy zasługuje na narzędzia do lepszej nauki. Edukacja to przyszłość.",
         "german_server_content": "Serwery ClassQuiz znajdują się w Niemczech i są hostowane przez netcup.",
         "download_quizzes": "Pobierz quizy",
-        "download_quizzes_content": "Quizy mogą być pobierane jako jeden plik i importowane w dowolnym momencie. Pozwala to również na przenoszenie quizów do innych instancji ClassQuiz.",
+        "download_quizzes_content": "Quizy można pobrać jako jeden plik i w każdej chwili zaimportować. Dzięki temu możesz też przenieść swoje quizy do innych instancji ClassQuiz bez uzależnienia od dostawcy. Twoje quizy należą do ciebie. Kropka.",
         "community_driven_content": "ClassQuiz polega na swojej społeczności w zakresie finansowania, testowania pomysłów, próśb o nowe funkcje, tłumaczeń i nie tylko! Ty też możesz być częścią społeczności ClassQuiz!",
         "community_driven": "Napędzany przez społeczność",
         "students_site": "Strona ucznia",
         "create_a_quiz_from_scratch": "Stwórz quiz od podstaw za pomocą edytora, dołącz zdjęcia i więcej",
-        "multilingual_content": "ClassQuiz jest dostępny w języku angielskim, francuskim, niemieckim, włoskim, norweskim bokmål, tureckim oraz częściowo indonezyjskim i katalońskim.",
-        "quiz_results_downloadable_content": "Wyniki quizu można łatwo wyeksportować do arkusza kalkulacyjnego Excel. (Nie wiem, dlaczego inni nie mogli tego zrobić)",
+        "multilingual_content": "ClassQuiz jest dostępny po angielsku, francusku, niemiecku, włosku, norwesku (bokmål), turecku i w wielu innych językach dzięki wspaniałej społeczności!",
+        "quiz_results_downloadable_content": "Wyniki quizów można łatwo wyeksportować do arkusza Excel (nie wiedzieliśmy, że inni tego nie potrafią), ale można je też zapisać i przeglądać później bezpośrednio w ClassQuiz.",
         "dark_mode_content": "Jedna z najważniejszych funkcji, jakie może mieć strona internetowa!",
         "how_does_classquiz_work": "Jak działa ClassQuiz?",
         "no_player_limit": "Brak limitu graczy",
-        "no_player_limit_content": "ClassQuiz nie ma sztucznego limitu graczy. Teoretycznie w ten sam quiz może zagrać ponad 1000 graczy, ale w testach wzięło udział maksymalnie 300 graczy."
+        "no_player_limit_content": "ClassQuiz nie ma sztucznego limitu graczy. Teoretycznie w ten sam quiz może zagrać ponad 1000 graczy, ale w testach wzięło udział maksymalnie 300 graczy.",
+        "translations": "Tłumacz swoje quizy na wiele języków",
+        "translations_content": "Możesz tłumaczyć swoje quizy na wiele języków, aby międzynarodowa publiczność mogła grać w ten sam quiz, widząc pytania i odpowiedzi w języku, który zna najlepiej."
     },
     "overview_page": {
         "question_count": "Liczba pytań",
@@ -200,7 +202,9 @@
         "dislike_plural": "Nie lubię",
         "rating": "Ocena",
         "like": "Lubię",
-        "player": "Odtwarzacz"
+        "player": "Odtwarzacz",
+        "leave_game": "Opuść grę",
+        "stay": "Zostań"
     },
     "settings_page": {
         "last_seen": "Ostatnio widziany",
@@ -268,8 +272,23 @@
         "enter_answer": "Wpisz odpowiedź",
         "enable_reorder": "Włącz tryb zmiany kolejności",
         "need_more_help": "Potrzebujesz pomocy?",
-        "visit_docs": "Odwiedź dokumentację.",
-        "disable_reorder": "Wyłącz tryb zmiany kolejności"
+        "visit_docs": "Przejdź do dokumentacji",
+        "disable_reorder": "Wyłącz tryb zmiany kolejności",
+        "advanced_settings": "Ustawienia zaawansowane",
+        "hide_question_results": "Ukryć wyniki pytania?",
+        "edit_language": "Edytowany język",
+        "not_translated": "Jeszcze nie w pełni przetłumaczone",
+        "structure_locked": "Odpowiedzi można dodawać, usuwać i zmieniać ich kolejność tylko w języku domyślnym",
+        "translations_title": "Tłumaczenia",
+        "translations_hint": "Udostępnij ten quiz w wielu językach. Gracze wybierają język przy dołączaniu.",
+        "default_language": "Język domyślny",
+        "default_language_short": "domyślny",
+        "default_language_not_set": "Nie ustawiono",
+        "default_language_conflict": "Ten język ma już przetłumaczone treści. Ustawienie go jako domyślnego usunie te treści. Kontynuować?",
+        "add_language": "Dodaj język…",
+        "remove_language": "Usuń język",
+        "translations_disable_warning": "Wyłączenie tłumaczeń usunie wszystkie istniejące tłumaczenia. Kontynuować?",
+        "translations_copy_hint": "Nowe języki zaczynają się od kopii oryginalnego tytułu, opisu i pytań."
     },
     "import_page": {
         "need_help": "Potrzebujesz pomocy?",
@@ -324,7 +343,9 @@
         "final_result_rank": "{{place}}: {{username}} z {{points}} punktów",
         "your_place": "Jesteś na miejscu {{place}}!",
         "players_waiting": "{{count}} graczy oczekuje",
-        "players_waiting_plural": "{{count}} graczy czeka"
+        "players_waiting_plural": "{{count}} graczy czeka",
+        "host_left": "Wygląda na to, że prowadzący opuścił grę. Gra będzie kontynuowana, gdy wróci.",
+        "leave_confirm": "Na pewno opuścić grę?"
     },
     "explore_page": {
         "made_by": "Wykonane przez",
@@ -353,7 +374,7 @@
         "no_results_so_far": "Do tej pory nie zapisano żadnych wyników...",
         "date_played": "Data gry",
         "general_overview": {
-            "sentence": "W quizie \"{{title}}\", który został rozegrany {{date}} wzięło udział {{player_count}} graczy ze średnim wynikiem {{average_score}}."
+            "sentence": "Quiz „<b>{{title}}</b>” rozegrany <b>{{date}}</b> miał graczy: <b>{{player_count}}</b>, a średni wynik wyniósł <b>{{average_score}}</b>."
         }
     },
     "result_page": {
@@ -363,13 +384,15 @@
         "correct_answer": "{{count}} poprawna odpowiedź",
         "correct_answer_plural": "{count}} poprawne odpowiedzi",
         "time_taken": "Czas trwania",
-        "player_score": "Wynik gracza"
+        "player_score": "Wynik gracza",
+        "player_correct_questions": "Poprawne odpowiedzi"
     },
     "dashboard": {
         "search_for_own_quizzes": "Wyszukaj własne quizy",
         "views_n_plays": "Widoki i gry",
         "info_analytics": "\"Odtworzenia\" pokazują tylko, jak często quiz był uruchamiany (w tym ty), podczas gdy \"Wyświetlenia\" liczą, jak często strona \"Wyświetlenia\" była odwiedzana, więc liczy również boty (przepraszam za to).",
-        "commandpalette_notice": "Wciśnij <kbd>Ctr</kbd>+<kbd>k</kbd> lub <kbd>Meta</kbd>+<kbd>k</kbd> aby otworzyć paletę poleceń"
+        "commandpalette_notice": "Wciśnij <kbd>Ctr</kbd>+<kbd>k</kbd> lub <kbd>Meta</kbd>+<kbd>k</kbd> aby otworzyć paletę poleceń",
+        "create_quiz": "Utwórz nowy quiz"
     },
     "navbar": {
         "donate": "Darowizna"
