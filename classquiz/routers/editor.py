@@ -14,10 +14,12 @@ import asyncpg.exceptions
 import bleach
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from meilisearch.errors import MeilisearchError
 
 from classquiz.auth import get_current_user
 from classquiz.config import (
     ALLOWED_TAGS_FOR_QUIZ,
+    LOGGER,
     arq,
     meilisearch,
     redis,
@@ -147,11 +149,6 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
     if session_data.edit:
         await arq.enqueue_job("quiz_update", old_quiz_data, old_quiz_data.id, _defer_by=2)
         quiz = old_quiz_data
-        meilisearch.index(settings.meilisearch_index).update_documents([await get_meili_data(quiz)])
-        if not quiz_input.public:
-            meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
-        else:
-            meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
         quiz.title = quiz_input.title
         quiz.public = quiz_input.public
         quiz.description = quiz_input.description
@@ -174,6 +171,15 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
         await redis.delete(f"edit_session:{edit_id}")
         await redis.delete(f"edit_session:{edit_id}:images")
         await quiz.update()
+        # The search index is updated after the quiz is saved, so it gets the new title, description and
+        # public flag. The edit is saved and its session is gone by now: a search error must not fail the request.
+        try:
+            if quiz_input.public:
+                meilisearch.index(settings.meilisearch_index).add_documents([await get_meili_data(quiz)])
+            else:
+                meilisearch.index(settings.meilisearch_index).delete_document(str(quiz.id))
+        except MeilisearchError:
+            LOGGER.exception("Could not update quiz %s in the search index", quiz.id)
         return quiz
     else:
         quiz = Quiz(
