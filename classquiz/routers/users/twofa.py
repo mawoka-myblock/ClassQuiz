@@ -10,6 +10,7 @@ import pyotp
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
+from classquiz.cache import clear_cache_for_account
 from classquiz.auth import get_current_user, verify_password
 from classquiz.db.models import User
 
@@ -31,7 +32,8 @@ async def get_backup_code(data: RequirePasswordForAction, user: User = Depends(g
     if not verify_password(data.password, user.password):
         raise HTTPException(status_code=401, detail="Invalid")
     user.backup_code = backup_code
-    await user.update()
+    await user.update(_columns=["backup_code"])
+    await clear_cache_for_account(user)
     return GetBackupCodeResponse(code=backup_code)
 
 
@@ -46,7 +48,8 @@ async def set_require_password(data: SetRequirePassword, user: User = Depends(ge
     if not verify_password(data.password, user.password):
         raise HTTPException(status_code=401, detail="Invalid")
     user.require_password = data.require_password
-    await user.update()
+    await user.update(_columns=["require_password"])
+    await clear_cache_for_account(user)
     return data
 
 
@@ -64,7 +67,8 @@ async def set_totp_up(data: RequirePasswordForAction, user: User = Depends(get_c
     url = pyotp.totp.TOTP(user.totp_secret).provisioning_uri(
         name=urllib.parse.quote(user.username), issuer_name="ClassQuiz"
     )
-    await user.update()
+    await user.update(_columns=["totp_secret"])
+    await clear_cache_for_account(user)
     return SetTotpUpResponse(url=url, secret=user.totp_secret)
 
 
@@ -87,4 +91,5 @@ async def disable_totp(data: RequirePasswordForAction, user: User = Depends(get_
     if not verify_password(data.password, user.password):
         raise HTTPException(status_code=401, detail="Invalid")
     user.totp_secret = None
-    await user.update()
+    await user.update(_columns=["totp_secret"])
+    await clear_cache_for_account(user)

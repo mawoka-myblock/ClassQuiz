@@ -9,6 +9,7 @@ import ormar.exceptions
 from arq.worker import Retry
 import xxhash
 
+from classquiz.cache import clear_cache_for_account
 from classquiz.config import redis, storage
 from tempfile import SpooledTemporaryFile
 
@@ -70,7 +71,8 @@ async def calculate_hash(ctx, file_id_as_str: str):
     if user is None:
         return
     user.storage_used += file_data.size
-    await user.update()
+    await user.update(_columns=["storage_used"])
+    await clear_cache_for_account(user)
 
 
 # skipcq: PYL-W0613
