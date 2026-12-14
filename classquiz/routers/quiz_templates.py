@@ -17,9 +17,6 @@ from classquiz.db.models import (
 router = APIRouter()
 
 
-# response_model_exclude can't be used here: on a list response it applies to
-# the list itself, not to its items (see routers/users/__init__.py), so the
-# user relation would leak into every item. Use an explicit output model.
 @router.get("/list")
 async def list_quiz_templates(
     user: User = Depends(get_current_user),
