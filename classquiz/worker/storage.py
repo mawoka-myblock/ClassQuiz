@@ -13,7 +13,7 @@ from classquiz.config import redis, storage
 from tempfile import SpooledTemporaryFile
 
 from classquiz.db.models import StorageItem, Quiz, User
-from classquiz.helpers import extract_image_ids_from_quiz
+from classquiz.helpers import extract_image_ids_from_quiz, is_legacy_image_of_quiz
 from classquiz.storage.errors import DeletionFailedError
 from thumbhash import image_to_thumbhash
 
@@ -89,7 +89,9 @@ async def quiz_update(ctx, old_quiz: Quiz, quiz_id: uuid.UUID):
     change_made = False
     for image in removed_images:
         if "--" in image:
-            await storage.delete([image])
+            # Only delete a legacy file that was made for this quiz; a quiz can name any other user's file.
+            if is_legacy_image_of_quiz(image, quiz_id):
+                await storage.delete([image])
         else:
             item = await StorageItem.objects.get_or_none(id=uuid.UUID(image))
             if item is None:

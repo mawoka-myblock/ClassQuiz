@@ -196,7 +196,10 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
             raise HTTPException(status_code=400, detail="The quiz already exists")
         new_images = extract_image_ids_from_quiz(quiz)
         for image in new_images:
-            item = await StorageItem.objects.get_or_none(id=uuid.UUID(image))
+            image_id = check_image_string(image)[1]
+            if image_id is None:  # legacy name ({quiz id}--{image id}), not a StorageItem
+                continue
+            item = await StorageItem.objects.get_or_none(id=image_id)
             if item is None:
                 continue
             await quiz.storageitems.add(item)
