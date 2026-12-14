@@ -100,7 +100,7 @@ request can fail and leave the client with the wrong game mode.
 
 Event: `join_game`
 
-body: `{game_id}` (obtained by `/api/v1/quiz/join`)
+body: `{game_id}` (the host's secret from the start-game response; players never get it)
 
 return: `None`
 

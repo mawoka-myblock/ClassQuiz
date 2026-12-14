@@ -5,6 +5,7 @@
 
 import base64
 import hashlib
+import hmac
 import json
 import os
 import random
@@ -76,6 +77,12 @@ async def generate_final_results(game_data: PlayGame, game_pin: str) -> dict:
         else:
             results[str(i)] = [json.loads(a) for a in redis_res]
     return results
+
+
+def is_host_secret(game_data: PlayGame, game_id: str) -> bool:
+    # The game_id is the host's secret: only the host's start response and the host's own
+    # links carry it, players never get it.
+    return hmac.compare_digest(str(game_data.game_id).encode("utf-8"), str(game_id).encode("utf-8"))
 
 
 def calculate_score(z: float, t: int) -> int:
@@ -311,7 +318,15 @@ async def register_as_admin(sid: str, data: dict):
         print(e)
         return
     game_pin = d.game_pin
-    game_id = d.game_id
+    redis_res = await redis.get(f"game:{game_pin}")
+    if redis_res is None:
+        await sio.emit("game_not_found", room=sid)
+        return
+    game_data = PlayGame.model_validate_json(redis_res)
+    if not is_host_secret(game_data, d.game_id):
+        await sio.emit("error", room=sid)
+        return
+    game_id = str(game_data.game_id)
     if await redis.get(f"game_session:{game_pin}") is not None:
         # only when old admin disconnected
         try:
@@ -322,7 +337,6 @@ async def register_as_admin(sid: str, data: dict):
             await sio.emit("already_registered_as_admin", room=sid)
             return
     await GameSession(admin=sid, game_id=game_id, answers=[]).save(game_pin)
-    game_data = await PlayGame.get_from_redis(game_pin)
     players = [GamePlayer.model_validate_json(p) for p in await redis.smembers(f"game_session:{game_pin}:players")]
     time_left = None
     if game_data.question_show and game_data.current_question >= 0:
@@ -563,16 +577,21 @@ async def register_as_remote(sid: str, data: dict):
         await sio.emit("error", room=sid)
         print(e)
         return
+    redis_res = await redis.get(f"game:{d.game_pin}")
+    if redis_res is None:
+        await sio.emit("game_not_found", room=sid)
+        return
+    if not is_host_secret(PlayGame.model_validate_json(redis_res), d.game_id):
+        await sio.emit("error", room=sid)
+        return
     await sio.emit(
         "registered_as_admin",
-        {"game_id": d.game_id, "game": await redis.get(f"game:{d.game_pin}")},
+        {"game_id": d.game_id, "game": redis_res},
         room=sid,
     )
     await sio.emit("control_visibility", {"visible": False}, room=f"admin:{d.game_pin}")
-    session = await get_session(sid, sio)
-    session["game_pin"] = d.game_pin
-    session["admin"] = True
-    session["remote"] = True
+    # A new session, like register_as_admin: a fresh connection (the phone) has none stored yet.
+    session = {"game_pin": d.game_pin, "admin": True, "remote": True}
     await save_session(sid, sio, session)
     await sio.enter_room(sid, d.game_pin)
     await sio.enter_room(sid, f"admin:{d.game_pin}")
@@ -591,6 +610,8 @@ async def set_control_visibility(sid: str, data: dict):
         print(e)
         return
     session: dict = await get_session(sid, sio)
+    if not session.get("admin"):
+        return
     await sio.emit(
         "control_visibility",
         {"visible": d.visible},
