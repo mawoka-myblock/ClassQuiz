@@ -156,7 +156,7 @@ SPDX-License-Identifier: MPL-2.0
 			selected_language = data.default_language;
 		}
 		// eslint-disable-next-line no-undef
-		plausible('Joined Game', { props: { game_id: gameData?.game_id } });
+		plausible('Joined Game');
 		Cookies.set('joined_game', JSON.stringify({ username, game_pin, player_token }), {
 			expires: new Date(Date.now() + 2 * 60 * 60 * 1000)
 		});
