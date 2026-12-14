@@ -12,8 +12,8 @@ import xxhash
 from classquiz.config import redis, storage
 from tempfile import SpooledTemporaryFile
 
-from classquiz.db.models import StorageItem, Quiz, User
-from classquiz.helpers import extract_image_ids_from_quiz
+from classquiz.db.models import StorageItem, Quiz
+from classquiz.helpers import extract_image_ids_from_quiz, add_to_storage_used
 from classquiz.storage.errors import DeletionFailedError
 from thumbhash import image_to_thumbhash
 
@@ -42,9 +42,11 @@ async def calculate_hash(ctx, file_id_as_str: str):
     if file_data.storage_path is not None:
         file_path = file_data.storage_path
     file = SpooledTemporaryFile()
+    # Uploads count their size when they are stored; this only corrects the difference (all of it for size 0).
+    counted_size = file_data.size
     file_data.size = await storage.get_file_size(file_name=file_path)
     if file_data.size is None:
-        file_data.size = 0
+        file_data.size = counted_size
     file_bytes = storage.download(file_path)
     if file_bytes is None:
         print("Retry raised!")
@@ -66,11 +68,8 @@ async def calculate_hash(ctx, file_id_as_str: str):
     file_data.hash = hash_obj.digest()
     await file_data.update()
     file.close()
-    user: User | None = await User.objects.get_or_none(id=file_data.user.id)
-    if user is None:
-        return
-    user.storage_used += file_data.size
-    await user.update()
+    if file_data.size != counted_size:
+        await add_to_storage_used(file_data.user.id, file_data.size - counted_size)
 
 
 # skipcq: PYL-W0613

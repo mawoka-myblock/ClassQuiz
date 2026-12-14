@@ -14,6 +14,7 @@ from classquiz.auth import get_current_user
 from classquiz.db.models import User, StorageItem, PublicStorageItem
 from classquiz.helpers.pixabay import get_images, GetImagesParams, BoolInput, GetImagesResponse, NotFoundError
 from classquiz.config import settings, storage, arq
+from classquiz.helpers import check_storage_limit
 
 settings = settings()
 router = APIRouter()
@@ -30,8 +31,7 @@ async def search_pixabay_images(query: str, page: int = 1, user: User = Depends(
 async def save_pixabay_image(id: str, user: User = Depends(get_current_user)) -> PublicStorageItem:
     if settings.pixabay_api_key is None:
         raise HTTPException(status_code=423, detail="Pixabay not set up")
-    if user.storage_used > settings.free_storage_limit:
-        raise HTTPException(status_code=409, detail="Storage limit reached")
+    await check_storage_limit(user)
     try:
         images = await get_images(settings.pixabay_api_key, GetImagesParams(id=id, safesearch=BoolInput.true))
     except NotFoundError:

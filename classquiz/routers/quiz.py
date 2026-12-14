@@ -12,7 +12,7 @@ from random import randint
 
 import ormar.exceptions
 
-from classquiz.helpers import generate_spreadsheet, handle_import_from_excel
+from classquiz.helpers import generate_spreadsheet, handle_import_from_excel, check_storage_limit
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError, BaseModel
@@ -192,8 +192,7 @@ async def get_quiz_list(user: User = Depends(get_current_user), page_size: int |
 
 @router.post("/import/{quiz_id}")
 async def import_quiz_route(quiz_id: str, user: User = Depends(get_current_user)):
-    if user.storage_used > settings.free_storage_limit:
-        raise HTTPException(status_code=409, detail="Storage limit reached")
+    await check_storage_limit(user)
     resp_data = await import_quiz(quiz_id, user)
     try:
         if type(resp_data) is int:

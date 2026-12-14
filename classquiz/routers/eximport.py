@@ -17,7 +17,14 @@ from fastapi.responses import StreamingResponse
 from classquiz.auth import get_current_user
 from classquiz.config import storage, settings, arq, ALLOWED_MIME_TYPES
 from classquiz.db.models import Quiz, User, StorageItem, QuizQuestionType, QuizQuestion
-from classquiz.helpers import sanitize_quiz_dict
+from classquiz.helpers import (
+    sanitize_quiz_dict,
+    check_storage_limit,
+    reserve_storage,
+    add_to_storage_used,
+    MAX_UNPACKED_QUIZ_BYTES,
+    MAX_IMPORTED_QUESTIONS,
+)
 import gzip
 import urllib.parse
 import zlib
@@ -30,11 +37,6 @@ settings = settings()
 quiz_delimiter = b"\xc7\xc7\xc7\x00"
 image_delimiter = b"\xc6\xc6\xc6\x00"
 image_index_delimiter = b"\xc5\xc5\x00"
-
-# The quiz part of an export is JSON text without the images; a real one is a few
-# kilobytes. The limits stop a small file from unpacking into hundreds of megabytes.
-MAX_UNPACKED_QUIZ_BYTES = 2 * 1024 * 1024
-MAX_IMPORTED_QUESTIONS = 1000
 
 
 def unpack_quiz(data: bytes) -> dict:
@@ -121,8 +123,11 @@ async def export_quiz(quiz_id: uuid.UUID, user: User = Depends(get_current_user)
 
 @router.post("/")
 async def import_quiz(file: UploadFile = File(), user: User = Depends(get_current_user)):
-    if user.storage_used > settings.free_storage_limit:
-        raise HTTPException(status_code=409, detail="Storage limit reached")
+    # The images in the file are stored, so a file that can't fit is refused before it is read.
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
+    await check_storage_limit(user, file_size)
     data = await file.read()
     try:
         [split_data, images] = data.split(quiz_delimiter, 1)
@@ -148,6 +153,7 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
             # Never store an imported file with an active type (HTML, SVG, ...).
             mime_type = "application/octet-stream"
         index = int(index.decode("utf-8"))
+        await reserve_storage(user, len(image_data))
         file_id = uuid.uuid4()
         file_obj = StorageItem(
             id=file_id,
@@ -155,12 +161,16 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
             mime_type=mime_type,
             hash=None,
             user=user,
-            size=0,
+            size=len(image_data),
             deleted_at=None,
             alt_text=None,
         )
-        await storage.upload(file_name=file_id.hex, file_data=img_data, mime_type=mime_type)
-        await file_obj.save()
+        try:
+            await storage.upload(file_name=file_id.hex, file_data=img_data, mime_type=mime_type)
+            await file_obj.save()
+        except Exception:
+            await add_to_storage_used(user.id, -len(image_data))
+            raise
         await arq.enqueue_job("calculate_hash", file_id.hex)
         image = file_id.hex
         image_urls[index] = image

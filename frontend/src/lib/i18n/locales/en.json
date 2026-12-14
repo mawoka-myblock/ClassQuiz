@@ -257,7 +257,8 @@
         "saved_successfully": "Saved successfully!",
         "save_as_template": "Save as template",
         "template_save_note": "The template can only be saved when you set at least one question with 4 answers and colors.",
-        "template_save_note_okay": "Save the template"
+        "template_save_note_okay": "Save the template",
+        "quiz_too_large": "This quiz is too large to save. A quiz can have at most 1000 questions (per language) and about 2 MB of text."
     },
     "import_page": {
         "need_help": "Need help?",
