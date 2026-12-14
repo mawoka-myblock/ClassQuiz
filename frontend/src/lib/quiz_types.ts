@@ -10,6 +10,18 @@ export enum ElementTypes {
 	Circle = 'CIRCLE' // eslint-disable-line no-unused-vars
 }
 
+export interface PublicQuizTemplate {
+	title: string;
+	id: string;
+	template: QuizTemplate;
+}
+export interface QuizTemplate {
+	background_color?: string;
+	background_image?: string;
+	cover_image?: string;
+	answer_colors: (string | null)[];
+}
+
 export interface QuizData {
 	quiz_id: string;
 	description: string;
@@ -118,7 +130,12 @@ export interface Question {
 }
 
 export type Answers =
-	Answer[] | RangeQuizAnswer | VotingAnswer[] | string | TextQuizAnswer[] | OrderQuizAnswer[];
+	| Answer[]
+	| RangeQuizAnswer
+	| VotingAnswer[]
+	| string
+	| TextQuizAnswer[]
+	| OrderQuizAnswer[];
 
 export interface Answer {
 	right: boolean;
@@ -170,3 +187,5 @@ export interface PrivateImageData {
 	quizzes: { id: string }[];
 	quiztivities: { id: string }[];
 }
+
+export const DEFAULT_COLORS = ['#D6EDC9', '#B07156', '#7F7057', '#4E6E58'];

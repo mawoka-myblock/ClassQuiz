@@ -42,13 +42,13 @@ class User(ormar.Model):
     The user model in the database
     """
 
-    id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4())
+    id: uuid.UUID = ormar.UUID(primary_key=True, default=lambda: uuid.uuid4())
     email: str = ormar.String(unique=True, max_length=100)
     username: str = ormar.String(unique=True, max_length=100)
     password: str | None = ormar.String(max_length=100, nullable=True)
     verified: bool = ormar.Boolean(default=False)
     verify_key: str | None = ormar.String(unique=True, max_length=100, nullable=True)
-    created_at: datetime = ormar.DateTime(default=datetime.now())
+    created_at: datetime = ormar.DateTime(default=lambda: datetime.now())
     auth_type: UserAuthTypes = ormar.Enum(enum_class=UserAuthTypes, default=UserAuthTypes.LOCAL)
     google_uid: str | None = ormar.String(unique=True, max_length=255, nullable=True)
     avatar: bytes = ormar.LargeBinary(max_length=25000, represent_as_base64_str=True)
@@ -103,13 +103,13 @@ class UserSession(ormar.Model):
     The user session model for user-sessions
     """
 
-    id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4())
+    id: uuid.UUID = ormar.UUID(primary_key=True, default=lambda: uuid.uuid4())
     user: User | None = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
     session_key: str = ormar.String(unique=True, max_length=64)
-    created_at: datetime = ormar.DateTime(default=datetime.now())
+    created_at: datetime = ormar.DateTime(default=lambda: datetime.now())
     ip_address: str | None = ormar.String(max_length=100, nullable=True)
     user_agent: str | None = ormar.String(max_length=255, nullable=True)
-    last_seen: datetime = ormar.DateTime(default=datetime.now())
+    last_seen: datetime = ormar.DateTime(default=lambda: datetime.now())
 
     ormar_config = ormar.OrmarConfig(
         tablename="user_sessions",
@@ -320,12 +320,12 @@ class QuizMetaTranslation(BaseModel):
 
 
 class Quiz(ormar.Model):
-    id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4(), nullable=False, unique=True)
+    id: uuid.UUID = ormar.UUID(primary_key=True, default=lambda: uuid.uuid4(), nullable=False, unique=True)
     public: bool = ormar.Boolean(default=False)
     title: str = ormar.Text()
     description: str | None = ormar.Text(nullable=True)
-    created_at: datetime = ormar.DateTime(default=datetime.now())
-    updated_at: datetime = ormar.DateTime(default=datetime.now())
+    created_at: datetime = ormar.DateTime(default=lambda: datetime.now())
+    updated_at: datetime = ormar.DateTime(default=lambda: datetime.now())
     user_id: uuid.UUID = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
     questions: Json[list[QuizQuestion]] = ormar.JSON(nullable=False)
     imported_from_kahoot: bool | None = ormar.Boolean(default=False, nullable=True)
@@ -350,7 +350,7 @@ class Quiz(ormar.Model):
 
 
 class InstanceData(ormar.Model):
-    instance_id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4(), nullable=False, unique=True)
+    instance_id: uuid.UUID = ormar.UUID(primary_key=True, default=lambda: uuid.uuid4(), nullable=False, unique=True)
 
     ormar_config = ormar.OrmarConfig(
         tablename="instance_data",
@@ -521,7 +521,7 @@ class GameResults(ormar.Model):
     id: uuid.UUID = ormar.UUID(primary_key=True)
     quiz: uuid.UUID | Quiz = ormar.ForeignKey(Quiz, ondelete=ReferentialAction.CASCADE)
     user: uuid.UUID | User = ormar.ForeignKey(User, ondelete=ReferentialAction.CASCADE)
-    timestamp: datetime = ormar.DateTime(default=datetime.now(), nullable=False)
+    timestamp: datetime = ormar.DateTime(default=lambda: datetime.now(), nullable=False)
     player_count: int = ormar.Integer(nullable=False, default=0)
     note: str | None = ormar.Text(nullable=True)
     answers: Json[list[AnswerData]] = ormar.JSON(True)
@@ -598,7 +598,7 @@ class PublicQuizTivityShare(BaseModel):
 
 class StorageItem(ormar.Model):
     id: uuid.UUID = ormar.UUID(primary_key=True)
-    uploaded_at: datetime = ormar.DateTime(nullable=False, default=datetime.now())
+    uploaded_at: datetime = ormar.DateTime(nullable=False, default=lambda: datetime.now())
     mime_type: str = ormar.Text(nullable=False)
     hash: bytes | None = ormar.LargeBinary(nullable=True, min_length=16, max_length=16)
     user: User | None = ormar.ForeignKey(User, ondelete=ReferentialAction.SET_NULL)
@@ -752,10 +752,12 @@ class QuizTemplateData(BaseModel):
 
 
 class QuizTemplate(ormar.Model):
-    id: uuid.UUID = ormar.UUID(primary_key=True, default=uuid.uuid4())
+    id: uuid.UUID = ormar.UUID(primary_key=True, default=lambda: uuid.uuid4())
     user: uuid.UUID | User = ormar.ForeignKey(User)
-    created_at: datetime = ormar.DateTime(nullable=False, default=datetime.now())
-    updated_at: datetime = ormar.DateTime(on_update=datetime.now(), nullable=False, default=datetime.now())
+    created_at: datetime = ormar.DateTime(nullable=False, default=lambda: datetime.now())
+    updated_at: datetime = ormar.DateTime(
+        on_update=lambda: datetime.now(), nullable=False, default=lambda: datetime.now()
+    )
     title: str = ormar.Text(nullable=False)
     template: Json[QuizTemplateData] = ormar.JSON(nullable=False)
 

@@ -6,7 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <script lang="ts">
 	import { dataSchema } from '$lib/yupSchemas';
-	import type { EditorData, Question } from './quiz_types';
+	import type { EditorData, PublicQuizTemplate } from './quiz_types';
 	import Sidebar from '$lib/editor/sidebar.svelte';
 	import SettingsCard from '$lib/editor/settings-card.svelte';
 	import QuizCard from '$lib/editor/card.svelte';
@@ -26,6 +26,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	let { data = $bindable(), quiz_id }: Props = $props();
 	let selected_question = $state(-1);
+	let template_data: undefined | PublicQuizTemplate = $state();
 	let editing_language: string = $state(data.default_language ?? '');
 
 	let editing_data: EditorData = $state(data);
@@ -160,9 +161,10 @@ SPDX-License-Identifier: MPL-2.0
 				</div>
 				<div class="w-full h-full">
 					{#if selected_question === -1}
-						<SettingsCard bind:data bind:edit_id />
+						<SettingsCard bind:data bind:edit_id bind:template_data />
 					{:else}
 						<QuizCard
+							template={template_data}
 							bind:data={editing_data}
 							bind:selected_question
 							bind:edit_id

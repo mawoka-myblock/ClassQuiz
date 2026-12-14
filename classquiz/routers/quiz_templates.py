@@ -28,6 +28,14 @@ async def list_quiz_templates(
     return [PublicQuizTemplate.model_validate(template, from_attributes=True) for template in templates]
 
 
+@router.post("/create", response_model_exclude={"user"})
+async def create_quiz_template(data: CreateQuizTemplate, user: User = Depends(get_current_user)) -> PublicQuizTemplate:
+    return PublicQuizTemplate.model_validate(
+        await QuizTemplate(user=user.id, title=data.title, template=data.template.model_dump()).save(),
+        from_attributes=True,
+    )
+
+
 @router.get("/{template_id}")
 async def get_template_by_id(template_id: UUID, user: User = Depends(get_current_user)) -> PublicQuizTemplate:
     res = await QuizTemplate.objects.get_or_none(user=user.id, id=template_id)
@@ -36,12 +44,12 @@ async def get_template_by_id(template_id: UUID, user: User = Depends(get_current
     return PublicQuizTemplate.model_validate(res, from_attributes=True)
 
 
-@router.post("/create", response_model_exclude={"user"})
-async def create_quiz_template(data: CreateQuizTemplate, user: User = Depends(get_current_user)) -> PublicQuizTemplate:
-    return PublicQuizTemplate.model_validate(
-        await QuizTemplate(user=user.id, title=data.title, template=data.template.model_dump()).save(),
-        from_attributes=True,
-    )
+@router.delete("/{template_id}")
+async def delete_template_by_id(template_id: UUID, user: User = Depends(get_current_user)) -> int:
+    res = await QuizTemplate.objects.get_or_none(user=user.id, id=template_id)
+    if res is None:
+        raise HTTPException(status_code=404, detail="Template not found")
+    return await res.delete()
 
 
 @router.put("/{template_id}", response_model_exclude={"user"})

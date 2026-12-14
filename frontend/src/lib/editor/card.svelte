@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { run } from 'svelte/legacy';
 
-	import type { EditorData, Question } from '$lib/quiz_types';
+	import type { EditorData, PublicQuizTemplate, Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import RangeEditor from '$lib/editor/RangeSelectorEditorPart.svelte';
 	import { reach } from 'yup';
@@ -35,6 +35,7 @@ SPDX-License-Identifier: MPL-2.0
 		edit_id: string;
 		editing_language: string;
 		base_questions: Question[];
+		template?: PublicQuizTemplate
 	}
 
 	let {
@@ -42,7 +43,8 @@ SPDX-License-Identifier: MPL-2.0
 		selected_question = $bindable(),
 		edit_id = $bindable(),
 		editing_language = $bindable(),
-		base_questions
+		base_questions,
+		template
 	}: Props = $props();
 
 	let advanced_options_open = $state(false);
@@ -319,6 +321,7 @@ SPDX-License-Identifier: MPL-2.0
 							<c.default
 								bind:data
 								bind:selected_question
+								{template}
 								check_choice={type === QuizQuestionType.CHECK}
 								structure_locked={editing_variant !== undefined}
 							/>
@@ -332,6 +335,7 @@ SPDX-License-Identifier: MPL-2.0
 							<c.default
 								bind:data
 								bind:selected_question
+								{template}
 								structure_locked={editing_variant !== undefined}
 							/>
 						{/await}
