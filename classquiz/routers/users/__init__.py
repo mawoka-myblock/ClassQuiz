@@ -46,8 +46,17 @@ class RouteUser(pydantic.BaseModel):
     email: str
 
 
+async def _revoke_api_keys(user: User) -> None:
+    keys = await ApiKey.objects.filter(user=user).all()
+    # Database first: a request between the two steps would otherwise find the row and cache the key again.
+    await ApiKey.objects.filter(user=user).delete()
+    for key in keys:
+        await redis.delete(f"apikey:{key.key}")
+
+
 async def _sign_out_everywhere(user: User) -> None:
     await UserSession.objects.filter(user=user).delete()
+    await _revoke_api_keys(user)
     await clear_cache_for_account(user)
 
 
@@ -134,6 +143,7 @@ async def change_password(
     await user.update()
     await clear_cache_for_account(user)
     await UserSession.objects.filter(user=user).delete()
+    await _revoke_api_keys(user)
     response.delete_cookie("access_token")
     response.delete_cookie("expiry")
     response.delete_cookie("rememberme")
