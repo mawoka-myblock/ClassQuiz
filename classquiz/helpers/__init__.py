@@ -124,6 +124,19 @@ async def generate_spreadsheet(
     return storage
 
 
+async def add_to_quiz_counter(quiz: Quiz, **deltas: int) -> None:
+    """
+    Adds to counter columns of a quiz (views, plays) with a single UPDATE that only touches those columns,
+    so a concurrent edit of the quiz is never overwritten with an old version.
+    """
+    table = Quiz.ormar_config.table
+    values = {name: table.c[name] + delta for name, delta in deltas.items()}
+    async with Quiz.ormar_config.database.get_query_executor() as executor:
+        await executor.execute(table.update().where(table.c.id == quiz.id).values(**values))
+    for name, delta in deltas.items():
+        setattr(quiz, name, getattr(quiz, name) + delta)
+
+
 def clean_quiz_html(text: Any) -> Any:
     """Titles, descriptions and questions may only contain a few inline tags (rendered as HTML)."""
     if not isinstance(text, str):
