@@ -273,6 +273,8 @@
     },
     "admin_page": {
         "already_registered_as_admin": "There is already an admin registered for this game.",
+        "host_token_missing": "This browser doesn't have the host key for this game. Open the game on the computer and in the browser you started it from.",
+        "game_not_found": "This game doesn't exist any more.",
         "start_game": "Start game",
         "time_left": "Time left",
         "get_results": "Get results",
