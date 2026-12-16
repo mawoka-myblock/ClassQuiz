@@ -128,6 +128,12 @@ def build_question_payload(game_data: PlayGame, question_number: int) -> dict:
     }
 
 
+def player_token_key(game_pin: str, username: str) -> str:
+    # Not under "game_session:<pin>:players:<username>": that key holds a player's connection id,
+    # and a player can pick any username, also "<username>:token".
+    return f"game_session:{game_pin}:player_token:{username}"
+
+
 @sio.event
 async def rejoin_game(sid: str, data: dict):
     redis_res = await redis.get(f"game:{data['game_pin']}")
@@ -141,7 +147,7 @@ async def rejoin_game(sid: str, data: dict):
         print(e)
         return
     sid_key = f"game_session:{d.game_pin}:players:{d.username}"
-    token_key = f"{sid_key}:token"
+    token_key = player_token_key(d.game_pin, d.username)
     player_token = await redis.get(token_key)
     if player_token is None or player_token != d.player_token:
         await sio.emit("rejoin_failed", room=sid)
@@ -266,7 +272,7 @@ async def join_game(sid: str, data: dict):
         room=sid,
     )
     await redis.set(f"game_session:{d.game_pin}:players:{d.username}", sid, ex=7200)
-    await redis.set(f"game_session:{d.game_pin}:players:{d.username}:token", player_token, ex=7200)
+    await redis.set(player_token_key(d.game_pin, d.username), player_token, ex=7200)
     await GamePlayer(username=d.username, sid=sid).to_player_stack(d.game_pin)
 
     if d.custom_field == "":
@@ -541,7 +547,7 @@ async def kick_player(sid: str, data: dict):
         return
 
     player_sid = await redis.get(f"game_session:{session['game_pin']}:players:{d.username}")
-    await redis.delete(f"game_session:{session['game_pin']}:players:{d.username}:token")
+    await redis.delete(player_token_key(session["game_pin"], d.username))
     await redis.srem(
         f"game_session:{session['game_pin']}:players",
         GamePlayer(username=d.username, sid=player_sid).model_dump_json(),
@@ -621,7 +627,7 @@ async def leave_game(sid: str):
         return
     await redis.delete(
         f"game_session:{game_pin}:players:{username}",
-        f"game_session:{game_pin}:players:{username}:token",
+        player_token_key(game_pin, username),
     )
     await redis.srem(
         f"game_session:{game_pin}:players",
