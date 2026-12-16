@@ -8,7 +8,7 @@ import gzip
 from fastapi import APIRouter, Response, HTTPException, Depends
 import py_avataaars_no_png as av
 from fastapi.responses import PlainTextResponse
-from classquiz.config import redis
+from classquiz.cache import clear_cache_for_account
 
 from classquiz.auth import get_current_user
 from classquiz.db.models import User
@@ -136,5 +136,5 @@ async def save_avatar(
         clothe_graphic_type=clothe_graphic_type,
     ).render_svg()
     user.avatar = gzip.compress(str.encode(avatar))
-    await redis.delete(user.email)
-    await user.update()
+    await user.update(_columns=["avatar"])
+    await clear_cache_for_account(user)

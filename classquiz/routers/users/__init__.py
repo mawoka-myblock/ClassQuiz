@@ -85,7 +85,7 @@ async def create_user(user: RouteUser, background_task: BackgroundTasks) -> User
     if settings.skip_email_verification:
         user.verify_key = None
         user.verified = True
-        await user.update()
+        await user.update(_columns=["verify_key", "verified"])
     else:
         background_task.add_task(send_register_email, user)
     await redis.delete("global_user_count")
@@ -118,7 +118,8 @@ async def verify_user(verify_key: str):
         raise HTTPException(status_code=404, detail="User not found")
     user.verified = True
     user.verify_key = None
-    await user.update()
+    await user.update(_columns=["verify_key", "verified"])
+    await clear_cache_for_account(user)
     return RedirectResponse(url="/account/login?verified=true")
 
 
@@ -131,7 +132,7 @@ async def change_password(
     if not verify_password(password_data.old_password, user.password):
         raise HTTPException(status_code=400, detail="Incorrect password")
     user.password = get_password_hash(password_data.new_password)
-    await user.update()
+    await user.update(_columns=["password"])
     await clear_cache_for_account(user)
     await UserSession.objects.filter(user=user).delete()
     response.delete_cookie("access_token")
@@ -197,7 +198,7 @@ async def reset_password_with_token(reset_password: ResetPassword, response: Res
     if user is None:
         raise HTTPException(status_code=400, detail="Invalid token")
     user.password = get_password_hash(reset_password.password)
-    await user.update()
+    await user.update(_columns=["password"])
     await _sign_out_everywhere(user)
     response.delete_cookie("access_token")
     response.delete_cookie("expiry")
