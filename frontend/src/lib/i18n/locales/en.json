@@ -255,7 +255,9 @@
         "add_new_template": "Add new template",
         "updated_successfully": "Updated successfully!",
         "saved_successfully": "Saved successfully!",
-        "save_as_template": "Save as template"
+        "save_as_template": "Save as template",
+        "template_save_note": "The template can only be saved when you set at least one question with 4 answers and colors.",
+        "template_save_note_okay": "Save the template"
     },
     "import_page": {
         "need_help": "Need help?",

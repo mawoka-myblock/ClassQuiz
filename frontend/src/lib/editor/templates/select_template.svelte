@@ -89,75 +89,78 @@ SPDX-License-Identifier: MPL-2.0
 				<div class="flex justify-center p-6">
 					<Spinner my_20={false} />
 				</div>
-			{:else if templates && templates.length === 0}
-				<div class="p-6 text-center text-sm text-gray-600 dark:text-gray-300">
-					<p class="font-medium">{$t('editor.no_templates_yet')}</p>
-					<p class="mt-1">
-						{$t('editor.no_templates_note')}
-					</p>
-				</div>
 			{:else if templates}
 				<div class="grid grid-cols-2 gap-2 p-3">
-					{#each templates as tmpl}
+					{#if templates && templates.length === 0}
+						<div class="p-6 text-center text-sm text-gray-600 dark:text-gray-300">
+							<p class="font-medium">{$t('editor.no_templates_yet')}</p>
+							<p class="mt-1">
+								{$t('editor.no_templates_note')}
+							</p>
+						</div>
 						<button
-							onclick={() => apply_template(tmpl)}
+							onclick={() => {
+								template = undefined;
+								dropdown_open = false;
+							}}
 							type="button"
 							class="text-left rounded-lg border border-gray-500 bg-gray-100 dark:bg-gray-500
                                 p-2 flex flex-col gap-1.5 transition-all hover:shadow-2xl hover:-translate-y-0.5"
 						>
-							<div
-								class="h-24 rounded-md border border-black/10 overflow-hidden relative"
-								style="background-color: {tmpl.template.background_color ??
-									'#d6edc9'};
-                                    background-image: {tmpl.template.background_image
-									? `url("/api/v1/storage/download/${tmpl.template.background_image}")`
-									: 'unset'};
-                                    background-repeat: no-repeat;
-                                    background-size: 100% 100%;"
+							<svg
+								class="h-24 w-fit m-auto"
+								fill="none"
+								stroke="currentColor"
+								viewBox="0 0 24 24"
+								xmlns="http://www.w3.org/2000/svg"
 							>
-								<div
-									class="absolute bottom-2 left-2 right-2 grid grid-cols-2 grid-rows-2 gap-1"
-								>
-									{#each tmpl.template.answer_colors as color, i}
-										<div
-											class="h-4 rounded-sm shadow"
-											style="background-color: {color ?? DEFAULT_COLORS[i]}"
-										></div>
-									{/each}
-								</div>
-							</div>
+								<path
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="2"
+									d="M12 6v6m0 0v6m0-6h6m-6 0H6"
+								/>
+							</svg>
 							<p class="truncate text-sm font-medium text-black dark:text-white">
-								{tmpl.title}
+								{$t('editor.add_new_template')}
 							</p>
 						</button>
-					{/each}
-					<button
-						onclick={() => {
-							template = undefined;
-							dropdown_open = false;
-						}}
-						type="button"
-						class="text-left rounded-lg border border-gray-500 bg-gray-100 dark:bg-gray-500
+					{:else}
+						{#each templates as tmpl}
+							<button
+								onclick={() => apply_template(tmpl)}
+								type="button"
+								class="text-left rounded-lg border border-gray-500 bg-gray-100 dark:bg-gray-500
                                 p-2 flex flex-col gap-1.5 transition-all hover:shadow-2xl hover:-translate-y-0.5"
-					>
-						<svg
-							class="h-24 w-fit m-auto"
-							fill="none"
-							stroke="currentColor"
-							viewBox="0 0 24 24"
-							xmlns="http://www.w3.org/2000/svg"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-width="2"
-								d="M12 6v6m0 0v6m0-6h6m-6 0H6"
-							/>
-						</svg>
-						<p class="truncate text-sm font-medium text-black dark:text-white">
-							{$t('editor.add_new_template')}
-						</p>
-					</button>
+							>
+								<div
+									class="h-24 rounded-md border border-black/10 overflow-hidden relative"
+									style="background-color: {tmpl.template.background_color ??
+										'#d6edc9'};
+                                    background-image: {tmpl.template.background_image
+										? `url("/api/v1/storage/download/${tmpl.template.background_image}")`
+										: 'unset'};
+                                    background-repeat: no-repeat;
+                                    background-size: 100% 100%;"
+								>
+									<div
+										class="absolute bottom-2 left-2 right-2 grid grid-cols-2 grid-rows-2 gap-1"
+									>
+										{#each tmpl.template.answer_colors as color, i}
+											<div
+												class="h-4 rounded-sm shadow"
+												style="background-color: {color ??
+													DEFAULT_COLORS[i]}"
+											></div>
+										{/each}
+									</div>
+								</div>
+								<p class="truncate text-sm font-medium text-black dark:text-white">
+									{tmpl.title}
+								</p>
+							</button>
+						{/each}
+					{/if}
 				</div>
 			{/if}
 		</div>

@@ -157,15 +157,23 @@ SPDX-License-Identifier: MPL-2.0
 			</div>
 		</div>
 	{:else}
-		<BrownButton
-			onclick={() => (save_clicked = true)}
-			disabled={saved_succesfully || !template_available}
+		<div
+			use:tippy={{
+				content: !template_available
+					? $t('editor.template_save_note')
+					: $t('editor.template_save_note_okay')
+			}}
 		>
-			{#if saved_succesfully}
-				{$t('editor.saved_successfully')}
-			{:else}
-				{$t('editor.save_as_template')}
-			{/if}</BrownButton
-		>
+			<BrownButton
+				onclick={() => (save_clicked = true)}
+				disabled={saved_succesfully || !template_available}
+			>
+				{#if saved_succesfully}
+					{$t('editor.saved_successfully')}
+				{:else}
+					{$t('editor.save_as_template')}
+				{/if}</BrownButton
+			>
+		</div>
 	{/if}
 </div>
