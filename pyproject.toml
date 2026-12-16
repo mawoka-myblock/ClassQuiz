@@ -70,6 +70,9 @@ line-length = 120
 target-version = ["py310"]
 
 [tool.uv]
+# thumbhash-python 1.0.1 asks for pillow<11, which keeps Pillow on 10.4.0 with its published
+# security fixes missing. Its use of Pillow (open, resize, getdata) works the same on Pillow 13.
+override-dependencies = ["pillow>=13"]
 package = false
 default-groups = "all"
 
