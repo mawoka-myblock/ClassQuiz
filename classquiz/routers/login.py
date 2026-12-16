@@ -102,11 +102,13 @@ def verify_webauthn(data, fidocredentialss: list[FidoCredentials], login_session
 
 @router.post("/start")
 async def start_login(data: StartLoginInput):
-    user = (
-        await User.objects.select_related("fidocredentialss")
-        .filter((User.email == data.email) | (User.username == data.email))
-        .get_or_none()
-    )
+    # An account's username can be set to someone else's email address, and an email can be registered (without
+    # verifying it) that equals someone else's username. A single OR query could match two accounts, so a verified
+    # email wins over a username. Both lookups always run, so the response time doesn't show which one matched.
+    users = User.objects.select_related("fidocredentialss")
+    by_email = await users.filter(email=data.email, verified=True).get_or_none()
+    by_username = await users.filter(User.username == data.email).get_or_none()
+    user = by_email if by_email is not None else by_username
     step_1: set[StartLoginResponseTypes] = set()
     step_2: set[StartLoginResponseTypes] = set()
     webauthn_data = None
