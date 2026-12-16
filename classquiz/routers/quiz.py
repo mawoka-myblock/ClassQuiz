@@ -12,7 +12,7 @@ from random import randint
 
 import ormar.exceptions
 
-from classquiz.helpers import generate_spreadsheet, handle_import_from_excel
+from classquiz.helpers import generate_spreadsheet, handle_import_from_excel, is_legacy_image_of_quiz
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import ValidationError, BaseModel
@@ -220,7 +220,7 @@ async def delete_quiz(quiz_id: str, user: User = Depends(get_current_user)):
         try:
             if question["image"] is not None and not str(question["image"]).startswith("https://i.imgur.com/"):
                 old_image_to_delete = pic_name_regex.match(question["image"])
-                if old_image_to_delete is not None:
+                if old_image_to_delete is not None and is_legacy_image_of_quiz(old_image_to_delete.group(1), quiz.id):
                     pics_to_delete.append(old_image_to_delete.group(1))
         except KeyError:
             pass

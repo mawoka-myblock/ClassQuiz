@@ -318,6 +318,12 @@ def check_image_string(image: str) -> (bool, uuid.UUID | None):
         return False, None
 
 
+def is_legacy_image_of_quiz(image: str, quiz_id: uuid.UUID | str) -> bool:
+    """Old versions stored uploads as {quiz id}--{image id}. Such a file belongs to the quiz whose id it starts with."""
+    parts = str(image).split("--")
+    return len(parts) == 2 and parts[0].lower() == str(quiz_id).lower()
+
+
 def extract_image_ids_from_quiz(quiz: Quiz) -> list[str | uuid.UUID]:
     quiz_images = []
     if quiz.background_image is not None:
