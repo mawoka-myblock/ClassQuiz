@@ -36,6 +36,7 @@ from classquiz.helpers import (
     check_image_string,
     extract_image_ids_from_quiz,
     get_meili_data,
+    check_quiz_size,
 )
 from classquiz.storage.errors import DeletionFailedError
 
@@ -90,6 +91,7 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
     if session_data is None:
         raise HTTPException(status_code=401, detail="Edit ID not found!")
     session_data = EditSessionData.model_validate_json(session_data)
+    check_quiz_size(quiz_input)
     quiz_input.title = bleach.clean(quiz_input.title, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
     quiz_input.description = bleach.clean(quiz_input.description, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True)
     if quiz_input.background_color is not None:
@@ -121,6 +123,9 @@ async def finish_edit(edit_id: str, quiz_input: QuizInput):
             meta_translation.description = bleach.clean(
                 meta_translation.description, tags=ALLOWED_TAGS_FOR_QUIZ, strip=True
             )
+
+    # Sanitizing can make the text longer (& becomes &amp;), so the size is checked again on what is stored.
+    check_quiz_size(quiz_input)
 
     images_to_delete = []
     old_quiz_data: Quiz = await Quiz.objects.get_or_none(id=session_data.quiz_id, user_id=session_data.user_id)

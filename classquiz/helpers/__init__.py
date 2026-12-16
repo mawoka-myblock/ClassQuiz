@@ -25,6 +25,57 @@ from classquiz.helpers.hashcash import check as hc_check
 
 settings = settings()
 
+# The quiz part of an export is JSON text without the images; a real one is a few
+# kilobytes. The limits stop a small file (or request) from becoming a huge quiz.
+MAX_UNPACKED_QUIZ_BYTES = 2 * 1024 * 1024
+MAX_IMPORTED_QUESTIONS = 1000
+
+
+def check_quiz_size(quiz: Any) -> None:
+    """Refuse a quiz (QuizInput) with too many questions or too much JSON, translations included."""
+    lists = [quiz.questions, *(quiz.translations or {}).values()]
+    if any(len(questions) > MAX_IMPORTED_QUESTIONS for questions in lists):
+        raise HTTPException(status_code=413, detail="Quiz too large")
+    if len(quiz.model_dump_json()) > MAX_UNPACKED_QUIZ_BYTES:
+        raise HTTPException(status_code=413, detail="Quiz too large")
+
+
+async def get_storage_left(user: User) -> int:
+    """Bytes the account may still store. Reads the database: the user object of a request can be 24 hours old."""
+    current = await User.objects.get_or_none(id=user.id)
+    used = (current if current is not None else user).storage_used
+    return settings.free_storage_limit - used
+
+
+async def check_storage_limit(user: User, new_bytes: int = 0) -> None:
+    left = await get_storage_left(user)
+    if left < 0 or left < new_bytes:
+        raise HTTPException(status_code=409, detail="Storage limit reached")
+
+
+async def reserve_storage(user: User, size: int) -> None:
+    """
+    Counts size bytes against the quota before the file is stored, or refuses with 409 if they don't fit.
+    One conditional UPDATE, so parallel uploads can't all use the same free space.
+    """
+    table = User.ormar_config.table
+    query = (
+        table.update()
+        .where(table.c.id == user.id, table.c.storage_used + size <= settings.free_storage_limit)
+        .values(storage_used=table.c.storage_used + size)
+    )
+    async with User.ormar_config.database.get_query_executor() as executor:
+        if await executor.execute(query) == 0:
+            raise HTTPException(status_code=409, detail="Storage limit reached")
+
+
+async def add_to_storage_used(user_id: uuid.UUID, delta: int) -> None:
+    """Adds delta (may be negative) to storage_used with a single UPDATE, without reading the row first."""
+    table = User.ormar_config.table
+    query = table.update().where(table.c.id == user_id).values(storage_used=table.c.storage_used + delta)
+    async with User.ormar_config.database.get_query_executor() as executor:
+        await executor.execute(query)
+
 
 async def get_meili_data(quiz: Quiz) -> dict[str, Any]:
     languages = []
@@ -220,6 +271,8 @@ async def handle_import_from_excel(data: BinaryIO, user: User) -> Quiz:
                 image=existing_question["image"] if existing_question is not None else None,
             ).model_dump()
         )
+    if existing_quiz is not None and len(existing_quiz.questions) + len(questions) > MAX_IMPORTED_QUESTIONS:
+        raise HTTPException(status_code=413, detail="Quiz too large")
     if existing_quiz is None:
         quiz = Quiz(
             title=title,

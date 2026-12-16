@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 
 from classquiz.auth import get_current_user
+from classquiz.helpers import MAX_UNPACKED_QUIZ_BYTES
 from classquiz.db.models import (
     CreateQuizTemplate,
     PublicQuizTemplate,
@@ -15,6 +16,11 @@ from classquiz.db.models import (
 )
 
 router = APIRouter()
+
+
+def check_template_size(data: CreateQuizTemplate) -> None:
+    if len(data.model_dump_json()) > MAX_UNPACKED_QUIZ_BYTES:
+        raise HTTPException(status_code=413, detail="Quiz too large")
 
 
 @router.get("/list")
@@ -27,6 +33,7 @@ async def list_quiz_templates(
 
 @router.post("/create", response_model_exclude={"user"})
 async def create_quiz_template(data: CreateQuizTemplate, user: User = Depends(get_current_user)) -> PublicQuizTemplate:
+    check_template_size(data)
     return PublicQuizTemplate.model_validate(
         await QuizTemplate(user=user.id, title=data.title, template=data.template.model_dump()).save(),
         from_attributes=True,
@@ -53,6 +60,7 @@ async def delete_template_by_id(template_id: UUID, user: User = Depends(get_curr
 async def update_quiz_template(
     template_id: UUID, data: CreateQuizTemplate, user: User = Depends(get_current_user)
 ) -> PublicQuizTemplate:
+    check_template_size(data)
     res = await QuizTemplate.objects.get_or_none(user=user.id, id=template_id)
     if res is None:
         raise HTTPException(status_code=404, detail="Template not found")

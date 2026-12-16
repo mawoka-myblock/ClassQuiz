@@ -14,7 +14,13 @@ from pydantic import BaseModel
 from classquiz.auth import get_current_user
 from classquiz.config import settings, storage, arq, ALLOWED_MIME_TYPES
 from classquiz.db.models import User, StorageItem, PublicStorageItem, UpdateStorageItem, PrivateStorageItem
-from classquiz.helpers import check_image_string
+from classquiz.helpers import (
+    check_image_string,
+    check_storage_limit,
+    get_storage_left,
+    reserve_storage,
+    add_to_storage_used,
+)
 from classquiz.storage.errors import DownloadingFailedError
 from uuid import uuid4, UUID
 
@@ -145,14 +151,15 @@ async def download_file_head(file_name: str) -> Response:
 async def upload_file(file: UploadFile = File(), user: User = Depends(get_current_user)) -> PublicStorageItem:
     if file.content_type not in ALLOWED_MIME_TYPES:
         raise HTTPException(status_code=422, detail="Unsupported")
-    if user.storage_used > settings.free_storage_limit:
-        raise HTTPException(status_code=409, detail="Storage limit reached")
+    file.file.seek(0, 2)
+    file_size = file.file.tell()
+    file.file.seek(0)
     head = file.file.read(2048)
     file.file.seek(0)
     if not is_image_or_video(head):
         raise HTTPException(status_code=422, detail="Unsupported")
+    await reserve_storage(user, file_size)
     file_id = uuid4()
-    file_size = 0
     file_obj = StorageItem(
         id=file_id,
         uploaded_at=datetime.now(),
@@ -163,13 +170,17 @@ async def upload_file(file: UploadFile = File(), user: User = Depends(get_curren
         deleted_at=None,
         alt_text=None,
     )
-    await storage.upload(
-        file_name=file_id.hex,
-        file_data=file.file,
-        mime_type=file.content_type,
-        size=file_size,
-    )
-    await file_obj.save()
+    try:
+        await storage.upload(
+            file_name=file_id.hex,
+            file_data=file.file,
+            mime_type=file.content_type,
+            size=0,
+        )
+        await file_obj.save()
+    except Exception:
+        await add_to_storage_used(user.id, -file_size)
+        raise
     await arq.enqueue_job("calculate_hash", file_id.hex)
     return PublicStorageItem.from_db_model(file_obj)
 
@@ -179,35 +190,46 @@ async def upload_raw_file(request: Request, user: User = Depends(get_current_use
     # Same rules as the multipart upload above: the stored type is what the file is served as.
     if request.headers.get("Content-Type") not in ALLOWED_MIME_TYPES:
         raise HTTPException(status_code=422, detail="Unsupported")
-    if user.storage_used > settings.free_storage_limit:
-        raise HTTPException(status_code=409, detail="Storage limit reached")
+    await check_storage_limit(user)
+    space_left = await get_storage_left(user)
     file_id = uuid4()
     data_file = SpooledTemporaryFile(max_size=1000)
+    received = 0
     async for chunk in request.stream():
+        received += len(chunk)
+        if received > space_left:
+            data_file.close()
+            raise HTTPException(status_code=409, detail="Storage limit reached")
         data_file.write(chunk)
     data_file.seek(0)
     head = data_file.read(2048)
     data_file.seek(0)
     if not is_image_or_video(head):
         raise HTTPException(status_code=422, detail="Unsupported")
+    # The check while streaming used a value read before; this one is atomic.
+    await reserve_storage(user, received)
     file_obj = StorageItem(
         id=file_id,
         uploaded_at=datetime.now(),
         mime_type=request.headers.get("Content-Type"),
         hash=None,
         user=user,
-        size=0,
+        size=received,
         deleted_at=None,
         alt_text=None,
     )
-    # https://github.com/VirusTotal/vt-py/issues/119#issuecomment-1261246867
-    await storage.upload(
-        file_name=file_id.hex,
-        # skipcq: PYL-W0212
-        file_data=data_file._file,
-        mime_type=request.headers.get("Content-Type"),
-    )
-    await file_obj.save()
+    try:
+        # https://github.com/VirusTotal/vt-py/issues/119#issuecomment-1261246867
+        await storage.upload(
+            file_name=file_id.hex,
+            # skipcq: PYL-W0212
+            file_data=data_file._file,
+            mime_type=request.headers.get("Content-Type"),
+        )
+        await file_obj.save()
+    except Exception:
+        await add_to_storage_used(user.id, -received)
+        raise
     await arq.enqueue_job("calculate_hash", file_id.hex)
     return PublicStorageItem.from_db_model(file_obj)
 
