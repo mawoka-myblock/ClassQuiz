@@ -168,15 +168,6 @@ async def check_if_captcha_enabled(game_pin: str):
         return CheckIfCaptchaEnabledResponse(enabled=False, game_mode=game.game_mode, custom_field=game.custom_field)
 
 
-@router.get("/join/{game_pin}", deprecated=True)
-async def get_game_id(game_pin: str):
-    redis_res = await redis.get(f"game:{game_pin}")
-    if redis_res is None:
-        raise HTTPException(status_code=404, detail="game not found")
-    else:
-        return json.loads(redis_res)["game_id"]
-
-
 @router.get("/list")
 async def get_quiz_list(user: User = Depends(get_current_user), page_size: int | None = 10, page: int | None = 1):
     try:
