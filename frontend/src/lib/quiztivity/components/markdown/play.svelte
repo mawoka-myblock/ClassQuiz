@@ -6,8 +6,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <script lang="ts">
 	import type { Markdown } from '$lib/quiztivity/types';
-	import DOMPurify from 'dompurify';
-	import { marked } from 'marked';
+	import { render_markdown } from '$lib/quiztivity/sanitize';
 	import { browser } from '$app/environment';
 
 	interface Props {
@@ -16,9 +15,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	let { data }: Props = $props();
 
-	let rendered_html = $derived(
-		browser ? DOMPurify.sanitize(marked.parse(data.markdown ?? '')) : ''
-	);
+	let rendered_html = $derived(browser ? render_markdown(data.markdown ?? '') : '');
 </script>
 
 <div class="prose dark:prose-invert">
