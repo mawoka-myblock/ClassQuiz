@@ -270,7 +270,9 @@
         "no_templates_note": "Desa el disseny actual amb \"Desa com a plantilla\" per a reutilitzar-lo.",
         "add_new_template": "Afegeix una nova plantilla",
         "saved_successfully": "S'ha desat correctament!",
-        "save_as_template": "Desa com a plantilla"
+        "save_as_template": "Desa com a plantilla",
+        "template_save_note": "La plantilla només es pot desar quan has definit almenys una pregunta amb 4 respostes i colors.",
+        "template_save_note_okay": "Desa la plantilla"
     },
     "import_page": {
         "need_help": "Us cal ajuda?",
