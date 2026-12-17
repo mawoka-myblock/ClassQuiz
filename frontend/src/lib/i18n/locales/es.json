@@ -204,7 +204,9 @@
         "version": "Versión",
         "player": "Jugador",
         "leave_game": "Salir de la partida",
-        "stay": "Permanecer"
+        "stay": "Permanecer",
+        "template": "Plantilla",
+        "template_plural": "Plantillas"
     },
     "admin_page": {
         "export_results": "Exportar los resultados",
@@ -314,7 +316,15 @@
         "add_language": "Añadir idioma…",
         "remove_language": "Retirar idioma",
         "translations_disable_warning": "Deshabilitar traducciones retira todas las traducciones existentes. ¿Continuar?",
-        "translations_copy_hint": "Los idiomas nuevos comienzan con una copia del título, la descripción y las preguntas originales."
+        "translations_copy_hint": "Los idiomas nuevos comienzan con una copia del título, la descripción y las preguntas originales.",
+        "current_template": "Plantilla actual: {{title}}",
+        "select_template": "Seleccione plantilla",
+        "no_templates_yet": "Aún sin plantilla",
+        "no_templates_note": "Guarda tu diseño actual con \"Guardar como plantilla\" para reutilizarlo aquí.",
+        "add_new_template": "Añade plantilla nueva",
+        "updated_successfully": "¡Actualizado correctamente!",
+        "saved_successfully": "¡Guardado correctamente!",
+        "save_as_template": "Guardar como plantilla"
     },
     "import_page": {
         "need_help": "¿Necesitas ayuda?",
