@@ -11,10 +11,11 @@ SPDX-License-Identifier: MPL-2.0
 	import Spinner from '$lib/Spinner.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import Avatar from '$lib/avatar.svelte';
+	import { get_urlparams, type AvatarKey } from '$lib/avatar_render';
 
 	const { t } = getLocalization();
 
-	let data = $state({
+	let data: Record<AvatarKey, number> = $state({
 		skin_color: 0,
 		top_type: 0,
 		hair_color: 0,
@@ -30,24 +31,30 @@ SPDX-License-Identifier: MPL-2.0
 	});
 	let save_finished: undefined | boolean = $state(undefined);
 	let finished = $state(false);
-	const get_image_url = (input_data) => {
-		return `/api/v1/avatar/custom?${new URLSearchParams(input_data).toString()}`;
+	const get_image_url = (input_data: Record<AvatarKey, number>) => {
+		return `/api/v1/avatar/custom?${get_urlparams(input_data)}`;
 	};
 
 	let image_url: string | undefined = $state();
 
 	const save_avatar = async () => {
 		save_finished = false;
-		const res = await fetch(`/api/v1/avatar/save?${new URLSearchParams(data).toString()}`, {
+		const res = await fetch(`/api/v1/avatar/save?${get_urlparams(data)}`, {
 			method: 'POST'
 		});
 		if (res.ok) {
 			save_finished = true;
 		}
 	};
+
+	const finish = () => {
+		finished = true;
+	};
 </script>
 
-<Avatar bind:data bind:av_url={image_url} />
+{#key finished}
+	<Avatar bind:data bind:av_url={image_url} {finish} />
+{/key}
 {#if finished}
 	<div
 		class="fixed top-0 left-0 w-full h-full z-30 bg-black/90 flex justify-center flex-col"
@@ -60,12 +67,12 @@ SPDX-License-Identifier: MPL-2.0
 		<img
 			class="m-auto w-1/2 h-1/2 z-20"
 			src={get_image_url(data)}
+			alt="avatar"
 			in:fly|global={{ delay: 500, duration: 4000, y: -500, easing: bounceOut }}
 		/>
 		<div class="m-auto grid grid-cols-2 gap-4" in:fade|global={{ delay: 3500 }}>
 			<BrownButton
 				onclick={() => {
-					index = 0;
 					finished = false;
 				}}>{$t('avatar_settings.start_over')}</BrownButton
 			>

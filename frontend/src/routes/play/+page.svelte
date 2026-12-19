@@ -16,7 +16,7 @@ SPDX-License-Identifier: MPL-2.0
 		ReturnQuestion,
 		SetQuestionNumber
 	} from '$lib/quiz_types';
-	import ShowTitle from '$lib/play/title.svelte';
+	import ShowWaiting from '$lib/play/waiting.svelte';
 	import Question from '$lib/play/question.svelte';
 	import { navbarVisible } from '$lib/stores.svelte.ts';
 	import ShowEndScreen from '$lib/play/admin/final_results.svelte';
@@ -68,9 +68,11 @@ SPDX-License-Identifier: MPL-2.0
 
 	let question: ReturnQuestion | undefined = $state();
 
-	let question_translation: {[lng: string]: ReturnQuestion} | undefined = $state()
+	let question_translation: { [lng: string]: ReturnQuestion } | undefined = $state();
 
 	let wakelock: undefined | WakeLockSentinel = $state();
+
+	let avatar: string | undefined = $state();
 
 	let preventReload = true;
 
@@ -183,6 +185,13 @@ SPDX-License-Identifier: MPL-2.0
 		}
 	});
 
+	socket.on('avatar_updated', (data: { [username: string]: string }) => {
+		console.log('av update', data);
+		if (username in data) {
+			avatar = data[username];
+		}
+	});
+
 	socket.on('rejoin_failed', () => {
 		Cookies.remove('joined_game');
 		resetToJoinForm();
@@ -205,7 +214,7 @@ SPDX-License-Identifier: MPL-2.0
 		solution = undefined;
 		restart();
 		question = data.question;
-		question_translation = data.question_translations
+		question_translation = data.question_translations;
 		question_index = data.question_index;
 		time_left = data.time_left;
 		answer_results = undefined;
@@ -283,6 +292,10 @@ SPDX-License-Identifier: MPL-2.0
 		resetToJoinForm();
 	};
 
+	const finish_avatar_edit = () => {
+		socket.emit('set_avatar', { avatar });
+	};
+
 	let bg_color = $derived(gameData ? gameData.background_color : undefined);
 
 	// The rest
@@ -303,7 +316,7 @@ SPDX-License-Identifier: MPL-2.0
 		{:else if JSON.stringify(final_results) !== JSON.stringify([null])}
 			<ShowEndScreen bind:data={scores} show_final_results={true} {username} />
 		{:else if gameData !== undefined && question_index === ''}
-			<ShowTitle
+			<ShowWaiting
 				title={selected_language
 					? (gameData.meta_translations[selected_language]?.title ?? gameData.title)
 					: gameData.title}
@@ -312,6 +325,9 @@ SPDX-License-Identifier: MPL-2.0
 						gameData.description)
 					: gameData.description}
 				cover_image={gameData.cover_image}
+				bind:avatar
+				update_avatar={finish_avatar_edit}
+				avatar_enabled={gameData.allow_avatars}
 			/>
 		{:else if gameMeta.started && gameData !== undefined && question_index !== '' && answer_results === undefined}
 			{#key unique}

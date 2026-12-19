@@ -49,6 +49,7 @@ export interface PlayGame extends Omit<QuizData, 'likes' | 'dislikes' | 'plays' 
 	translations?: { [lng: string]: Question[] };
 	meta_translations?: { [lng: string]: { title: string; description: string } };
 	default_language?: string;
+	allow_avatars: boolean;
 }
 
 export interface PublicQuiz extends QuizData {
@@ -88,6 +89,7 @@ export interface PlayGamePlayer {
 	question_show: boolean;
 	meta_translations?: { [lng: string]: { title: string; description: string } };
 	default_language?: string;
+	allow_avatars: boolean;
 }
 export enum QuizQuestionType {
 	ABCD = 'ABCD', // eslint-disable-line no-unused-vars
@@ -130,7 +132,12 @@ export interface Question {
 }
 
 export type Answers =
-	Answer[] | RangeQuizAnswer | VotingAnswer[] | string | TextQuizAnswer[] | OrderQuizAnswer[];
+	| Answer[]
+	| RangeQuizAnswer
+	| VotingAnswer[]
+	| string
+	| TextQuizAnswer[]
+	| OrderQuizAnswer[];
 
 export interface Answer {
 	right: boolean;

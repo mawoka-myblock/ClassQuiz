@@ -12,6 +12,7 @@ SPDX-License-Identifier: MPL-2.0
 	import { getLocalization } from '$lib/i18n';
 	import type { Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
+	import { id_string_to_data, render_avatar } from '$lib/avatar_render';
 
 	const { t } = getLocalization();
 
@@ -27,10 +28,17 @@ SPDX-License-Identifier: MPL-2.0
 		}>;
 		selected_language?: string;
 		translations?: { [lng: string]: Question };
-
+		username_avatar_map: undefined | { [username: string]: string };
 	}
 
-	let { data = $bindable(), question, new_data, selected_language, translations }: Props = $props();
+	let {
+		data = $bindable(),
+		question,
+		new_data,
+		selected_language,
+		translations,
+		username_avatar_map
+	}: Props = $props();
 
 	// let data_by_username = {};
 
@@ -43,11 +51,13 @@ SPDX-License-Identifier: MPL-2.0
 	};
 	let score_by_username = $derived(group_username_by_score(new_data));
 
-	let player_names = $derived(Object.keys(data).sort((a, b) => {
-		const scoreA = parseFloat(data[a]) || 0;
-		const scoreB = parseFloat(data[b]) || 0;
-		return scoreB - scoreA;
-	}));
+	let player_names = $derived(
+		Object.keys(data).sort((a, b) => {
+			const scoreA = parseFloat(data[a]) || 0;
+			const scoreB = parseFloat(data[b]) || 0;
+			return scoreB - scoreA;
+		})
+	);
 
 	if (JSON.stringify(data) === '{}') {
 		for (const i of new_data) {
@@ -106,7 +116,13 @@ SPDX-License-Identifier: MPL-2.0
 					{#each player_names as player, i (player)}
 						<tr animate:flip>
 							<td class:hidden={i > 3} class="p-2 border-r border-r-black"
-								>{player}</td
+								>{player}
+								{#if username_avatar_map && username_avatar_map[player]}
+									<div class="w-8 h-8 [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
+										{@html render_avatar(
+											id_string_to_data(username_avatar_map[player])
+										)}
+									</div>{/if}</td
 							>
 							<td class:hidden={i > 3} class="p-2">{data[player]}</td>
 							{#if show_new_score_clicked}
