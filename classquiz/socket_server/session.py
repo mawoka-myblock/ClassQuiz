@@ -2,11 +2,13 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 
-from classquiz.config import redis
 import json
 from typing import Any
+
 from socketio import AsyncServer
 from socketio.exceptions import ConnectionRefusedError
+
+from classquiz.config import redis
 
 
 async def get_session(sid: str, sio: AsyncServer, disconnect_on_error: bool = True) -> dict:

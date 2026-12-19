@@ -397,6 +397,7 @@ class PlayGame(BaseModel):
     custom_field: str | None = None
     question_show: bool = False
     finished: bool = False
+    allow_avatars: bool = False
 
     # This is what the host and player screens put into style="...": quizzes
     # stored before colours were validated are cleaned here too.
@@ -413,6 +414,7 @@ class PlayGame(BaseModel):
     @classmethod
     async def get_from_redis(cls, game_pin: str) -> Self:
         redis_data: str = await redis.get(f"game:{game_pin}")
+        print(redis_data)
         data = cls.model_validate_json(redis_data)
         return data
 

@@ -1,19 +1,28 @@
 # SPDX-FileCopyrightText: 2025 Marlon W (Mawoka)
 #
 # SPDX-License-Identifier: MPL-2.0
+import hashlib
+from datetime import datetime
+
 import aiohttp
+from cryptography.fernet import Fernet
+from engineio.packet import base64
+
 from classquiz.config import settings
 from classquiz.db.models import (
+    ABCDQuizAnswer,
+    AnswerDataList,
     PlayGame,
     QuizQuestionType,
-    TextQuizAnswer,
-    ABCDQuizAnswer,
-    VotingQuizAnswer,
     RangeQuizAnswer,
-    AnswerDataList,
+    TextQuizAnswer,
+    VotingQuizAnswer,
 )
 from classquiz.socket_server.models import SubmitAnswerData
+
 from .models import SubmitAnswerDataOrderType
+
+settings = settings()
 
 
 async def check_captcha(captcha_data: str) -> bool:
@@ -53,7 +62,7 @@ async def check_captcha(captcha_data: str) -> bool:
     return True
 
 
-def check_answer(game_data: PlayGame, data: SubmitAnswerData) -> (bool, str):
+def check_answer(game_data: PlayGame, data: SubmitAnswerData) -> tuple[bool, str]:
     q_i = int(float(data.question_index))
     q_type = game_data.questions[q_i].type
     q_answers = game_data.questions[q_i].answers
@@ -85,7 +94,6 @@ def check_answer(game_data: PlayGame, data: SubmitAnswerData) -> (bool, str):
         )
     else:
         return (False, q_answer)
-    return (False, q_answer)
 
 
 def check_abcd_question(answer: str, answers: ABCDQuizAnswer) -> bool:
@@ -98,13 +106,15 @@ def check_abcd_question(answer: str, answers: ABCDQuizAnswer) -> bool:
 def check_range_question(answer: str, answers: RangeQuizAnswer) -> bool:
     if answers.min_correct <= int(float(answer)) <= answers.max_correct:
         return answers.min_correct <= int(float(answer)) <= answers.max_correct
+    else:
+        return False
 
 
 def check_order_question(
     complex_answer: list[SubmitAnswerDataOrderType] | None,
     answer: str,
     answers: list[VotingQuizAnswer],
-) -> (bool, str):
+) -> tuple[bool, str]:
     if complex_answer is None:
         return (False, answer)
     correct_answers = [{"answer": a.answer} for a in answers]
@@ -140,3 +150,20 @@ async def has_already_answered(game_pin: str, q_index: int, username: str) -> bo
     else:
         answers = list(filter(lambda a: a.username == username, answers.root))
         return len(answers) > 0
+
+
+MAX_LATENCY_CREDIT_MS = 300
+TIME_SYNC_MAX_AGE_SECONDS = 30
+
+
+def get_fernet_key() -> bytes:
+    hlib = hashlib.sha256()
+    hlib.update(settings.secret_key.encode("utf-8"))
+    return base64.urlsafe_b64encode(hlib.hexdigest().encode("latin-1")[:32])
+
+
+fernet = Fernet(get_fernet_key())
+
+
+def time_sync_token(sid: str) -> str:
+    return fernet.encrypt(f"{sid}|{datetime.now().isoformat()}".encode()).decode("utf-8")

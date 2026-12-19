@@ -10,40 +10,12 @@ SPDX-License-Identifier: MPL-2.0
 	import { bounceOut } from 'svelte/easing';
 	import Spinner from '$lib/Spinner.svelte';
 	import { getLocalization } from '$lib/i18n';
+	import Avatar from '$lib/avatar.svelte';
+	import { get_urlparams, type AvatarKey } from '$lib/avatar_render';
 
 	const { t } = getLocalization();
 
-	const item_count = {
-		skin_color: 7,
-		top_type: 35,
-		hair_color: 10,
-		facial_hair_type: 6,
-		facial_hair_color: 10,
-		mouth_type: 12,
-		eyebrow_type: 13,
-		accessories_type: 7,
-		hat_color: 15,
-		clothe_type: 9,
-		clothe_color: 15,
-		clothe_graphic_type: 11
-	};
-
-	const translation_map = {
-		skin_color: $t('avatar_settings.skin_color'),
-		top_type: $t('avatar_settings.top_type'),
-		hair_color: $t('avatar_settings.hair_color'),
-		facial_hair_type: $t('avatar_settings.facial_hair_type'),
-		facial_hair_color: $t('avatar_settings.facial_hair_color'),
-		mouth_type: $t('avatar_settings.mouth_type'),
-		eyebrow_type: $t('avatar_settings.eyebrow_type'),
-		accessories_type: $t('avatar_settings.accessories_type'),
-		hat_color: $t('avatar_settings.hat_color'),
-		clothe_type: $t('avatar_settings.clothe_type'),
-		clothe_color: $t('avatar_settings.clothe_color'),
-		clothe_graphic_type: $t('avatar_settings.clothe_graphic_type')
-	};
-
-	let data = $state({
+	let data: Record<AvatarKey, number> = $state({
 		skin_color: 0,
 		top_type: 0,
 		hair_color: 0,
@@ -57,77 +29,32 @@ SPDX-License-Identifier: MPL-2.0
 		clothe_color: 0,
 		clothe_graphic_type: 0
 	});
-
-	const data_keys = Object.keys(data);
-	let index = $state(0);
-	// let index = 10;
 	let save_finished: undefined | boolean = $state(undefined);
 	let finished = $state(false);
-	const get_image_url = (input_data) => {
-		return `/api/v1/avatar/custom?${new URLSearchParams(input_data).toString()}`;
+	const get_image_url = (input_data: Record<AvatarKey, number>) => {
+		return `/api/v1/avatar/custom?${get_urlparams(input_data)}`;
 	};
 
-	let image_url = $derived(get_image_url(data));
+	let image_url: string | undefined = $state();
 
 	const save_avatar = async () => {
 		save_finished = false;
-		const res = await fetch(`/api/v1/avatar/save?${new URLSearchParams(data).toString()}`, {
+		const res = await fetch(`/api/v1/avatar/save?${get_urlparams(data)}`, {
 			method: 'POST'
 		});
 		if (res.ok) {
 			save_finished = true;
 		}
 	};
+
+	const finish = () => {
+		finished = true;
+	};
 </script>
 
-<div class="h-full">
-	<div class="grid grid-cols-6 overflow-hidden h-full">
-		<div class="border-r-4 border-black h-full">
-			<img src={image_url} />
-		</div>
-		<div class="col-start-2 col-end-7 overflow-scroll">
-			<div class="flex pl-2">
-				<div class="mr-auto">
-					<BrownButton
-						onclick={() => {
-							index = index - 1;
-						}}
-						disabled={index < 1}>{$t('words.back')}</BrownButton
-					>
-				</div>
-				<div class="mx-auto">
-					<h2 class="text-2xl">
-						{translation_map[data_keys[index]]} ({index + 1}/{data_keys.length})
-					</h2>
-				</div>
-				<div class="ml-auto">
-					<BrownButton disabled={index < 11}>{$t('words.finish')}</BrownButton>
-				</div>
-			</div>
-			<div class="grid grid-cols-4">
-				{#each Array.from(Array(item_count[data_keys[index]]).keys()) as key}
-					<button
-						class="hover:opacity-80 transition-all"
-						onclick={() => {
-							data[data_keys[index]] = key;
-							if (index < 11) {
-								index++;
-							} else {
-								save_finished = undefined;
-								finished = true;
-							}
-						}}
-					>
-						<img
-							src={get_image_url({ ...data, [data_keys[index]]: key })}
-							in:fade|global={{ duration: 100 }}
-						/>
-					</button>
-				{/each}
-			</div>
-		</div>
-	</div>
-</div>
+{#key finished}
+	<Avatar bind:data bind:av_url={image_url} {finish} />
+{/key}
 {#if finished}
 	<div
 		class="fixed top-0 left-0 w-full h-full z-30 bg-black/90 flex justify-center flex-col"
@@ -140,12 +67,12 @@ SPDX-License-Identifier: MPL-2.0
 		<img
 			class="m-auto w-1/2 h-1/2 z-20"
 			src={get_image_url(data)}
+			alt="avatar"
 			in:fly|global={{ delay: 500, duration: 4000, y: -500, easing: bounceOut }}
 		/>
 		<div class="m-auto grid grid-cols-2 gap-4" in:fade|global={{ delay: 3500 }}>
 			<BrownButton
 				onclick={() => {
-					index = 0;
 					finished = false;
 				}}>{$t('avatar_settings.start_over')}</BrownButton
 			>
