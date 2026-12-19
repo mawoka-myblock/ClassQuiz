@@ -19,8 +19,6 @@ from classquiz.db.models import (
     QuizQuestionType,
     VotingQuizAnswer,
 )
-from classquiz.socket_server import admin as _admin_handlers  # noqa: F401
-from classquiz.socket_server import player as _player_handlers  # noqa: F401
 from classquiz.socket_server.helpers import (
     MAX_LATENCY_CREDIT_MS,
     TIME_SYNC_MAX_AGE_SECONDS,
@@ -129,3 +127,7 @@ async def connect(sid: str, _environ, _auth):
         ConnectSessionIdEvent(session_id=session_id).model_dump(mode="json"),
         room=sid,
     )
+
+
+from classquiz.socket_server import admin as _admin_handlers  # noqa: F401, E402
+from classquiz.socket_server import player as _player_handlers  # noqa: F401, E402
