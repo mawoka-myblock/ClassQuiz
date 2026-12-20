@@ -61,16 +61,13 @@ SPDX-License-Identifier: MPL-2.0
 	</p>
 	<h2>The rights of the user</h2>
 	<p>
-		You can request the deletion of your data at any time by writing an email to
-		deleteme@mawoka.eu. Please include the email you registered with on ClassQuiz, and, if
-		possible, a prove that you are the owner of the account, by, eg., writing the email with the
-		email-address which is associated with your ClassQuiz-account.
+		You can delete your account in the settings. To have your data corrected or to request the data, email Mawoka at dsgvo@mawoka.eu.
 	</p>
 
 	<h2>Final Words</h2>
 	<p>
 		All of that may sound hard, but, for example, the part with the data-publishing: What
-		happens if data should be stolen and published? i don't run this platform to get insulted
+		happens if data should be stolen and published? I don't run this platform to get insulted
 		for publishing (personal) data, so I just make sure you're fine with that! Of course, I'll
 		try to not publish any data, delete any content without a reason, etc, but I could. If you
 		still got any questions, please contact me at <a href="https://mawoka.eu/contact"

@@ -306,7 +306,8 @@
         "this_session?": "This session?",
         "change_avatar": "Change avatar",
         "security_settings": "Security-Settings",
-        "add_api_key": "Add API key"
+        "add_api_key": "Add API key",
+        "close_account": "Delete your account"
     },
     "explore_page": {
         "made_by": "Made by",

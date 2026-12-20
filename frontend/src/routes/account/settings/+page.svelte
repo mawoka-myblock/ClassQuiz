@@ -11,6 +11,7 @@ SPDX-License-Identifier: MPL-2.0
 	import Spinner from '$lib/Spinner.svelte';
 	import { onMount } from 'svelte';
 	import BrownButton from '$lib/components/buttons/brown.svelte';
+	import tippy from 'svelte-tippy';
 
 	const { t } = getLocalization();
 
@@ -138,6 +139,25 @@ SPDX-License-Identifier: MPL-2.0
 			window.location.reload();
 		}
 	};
+
+	const delete_user_account = async () => {
+		if (changePasswordData.oldPassword === '') {
+			return;
+		}
+		if (!confirm('Are you really sure to delete your account once and forever?')) return;
+		const res = await fetch('/api/v1/users/me', {
+			method: 'DELETE',
+			headers: {
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify({ password: changePasswordData.oldPassword })
+		});
+		if (!res) {
+			alert('Account deletion failed, please contact me!');
+			return;
+		}
+		window.location.replace('/api/v1/users/logout');
+	};
 </script>
 
 <svelte:head>
@@ -207,6 +227,22 @@ SPDX-License-Identifier: MPL-2.0
 						</BrownButton>
 					</div>
 				</form>
+				<div
+					class="w-fit my-2"
+					use:tippy={{
+						content:
+							changePasswordData.oldPassword === ''
+								? 'First type your password in the "Old Password" field.'
+								: 'Delete your account once and forever',
+						placement: 'right-start'
+					}}
+				>
+					<BrownButton
+						onclick={delete_user_account}
+						disabled={changePasswordData.oldPassword === ''}
+						>{$t('settings_page.close_account')}</BrownButton
+					>
+				</div>
 				<div>
 					<div class="w-fit">
 						<BrownButton onclick={add_api_key}

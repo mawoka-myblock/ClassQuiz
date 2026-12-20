@@ -4,19 +4,32 @@
 from base64 import b64encode
 from datetime import datetime, timedelta
 from tempfile import SpooledTemporaryFile
+from uuid import UUID, uuid4
 
 import magic
-
-from fastapi import APIRouter, HTTPException, UploadFile, File, Depends, Request, Response
-from fastapi.responses import StreamingResponse, RedirectResponse
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+)
+from fastapi.responses import RedirectResponse, StreamingResponse
 from pydantic import BaseModel
 
 from classquiz.auth import get_current_user
-from classquiz.config import settings, storage, arq, ALLOWED_MIME_TYPES
-from classquiz.db.models import User, StorageItem, PublicStorageItem, UpdateStorageItem, PrivateStorageItem
+from classquiz.config import ALLOWED_MIME_TYPES, arq, settings, storage
+from classquiz.db.models import (
+    PrivateStorageItem,
+    PublicStorageItem,
+    StorageItem,
+    UpdateStorageItem,
+    User,
+)
 from classquiz.helpers import check_image_string
 from classquiz.storage.errors import DownloadingFailedError
-from uuid import uuid4, UUID
 
 settings = settings()
 
@@ -76,7 +89,10 @@ async def download_file(file_name: str):
         if item is None:
             return RedirectResponse(url=await storage.get_url(file_name, 300))
         else:
-            return RedirectResponse(url=await storage.get_url(file_name, 300), headers=headers_from_storage_item(item))
+            return RedirectResponse(
+                url=await storage.get_url(file_name, 300),
+                headers=headers_from_storage_item(item),
+            )
     try:
         download = storage.download(file_name)
     except DownloadingFailedError:
@@ -88,7 +104,10 @@ async def download_file(file_name: str):
     media_type = "image/*"
     if item is not None:
         media_type = item.mime_type
-    headers = {"Cache-Control": "public, immutable, max-age=31536000", **UNTRUSTED_FILE_HEADERS}
+    headers = {
+        "Cache-Control": "public, immutable, max-age=31536000",
+        **UNTRUSTED_FILE_HEADERS,
+    }
     if item is not None:
         headers = {**headers, **headers_from_storage_item(item)}
 
@@ -296,9 +315,19 @@ class ReturnGetStorageLimit(BaseModel):
 
 
 @router.get("/limit")
-async def get_storage_limit(user: User = Depends(get_current_user)) -> ReturnGetStorageLimit:
+async def get_storage_limit(
+    user: User = Depends(get_current_user),
+) -> ReturnGetStorageLimit:
     user = await User.objects.get_or_none(id=user.id)
     if user.storage_used > settings.free_storage_limit:
-        return ReturnGetStorageLimit(limit=settings.free_storage_limit, limit_reached=True, used=user.storage_used)
+        return ReturnGetStorageLimit(
+            limit=settings.free_storage_limit,
+            limit_reached=True,
+            used=user.storage_used,
+        )
     else:
-        return ReturnGetStorageLimit(limit=settings.free_storage_limit, limit_reached=False, used=user.storage_used)
+        return ReturnGetStorageLimit(
+            limit=settings.free_storage_limit,
+            limit_reached=False,
+            used=user.storage_used,
+        )

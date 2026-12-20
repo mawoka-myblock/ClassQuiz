@@ -3,35 +3,41 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
+import base64
 import gzip
 import os
+import uuid
 from datetime import datetime
 
+import bleach
 import ormar
 import pydantic
-from email_validator import validate_email, EmailNotValidError
-from fastapi import APIRouter, Response, HTTPException, Request, Depends
+from email_validator import EmailNotValidError, validate_email
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.background import BackgroundTasks
-from fastapi.responses import JSONResponse, RedirectResponse, PlainTextResponse
-
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from pydantic import BaseModel
 
 from classquiz import oauth
-from classquiz.helpers.avatar import gzipped_user_avatar
-import base64
-
 from classquiz.auth import (
+    get_current_user,
     get_password_hash,
     verify_password,
-    get_current_user,
 )
 from classquiz.cache import clear_cache_for_account
-from classquiz.config import redis, settings, meilisearch
-import uuid
-import bleach
-from pydantic import BaseModel
-from classquiz.db.models import User, UserSession, UpdatePassword, Quiz, ApiKey
-from classquiz.emails import send_register_email, send_forgotten_password_email
-from classquiz.routers.users import webauthn, twofa
+from classquiz.config import meilisearch, redis, settings, storage
+from classquiz.db.models import (
+    ApiKey,
+    Quiz,
+    StorageItem,
+    UpdatePassword,
+    User,
+    UserSession,
+)
+from classquiz.emails import send_forgotten_password_email, send_register_email
+from classquiz.helpers.avatar import gzipped_user_avatar
+from classquiz.routers.users import twofa, webauthn
+from classquiz.storage.errors import DeletionFailedError
 
 settings = settings()
 router = APIRouter()
@@ -250,20 +256,32 @@ class DeleteUserInput(BaseModel):
 
 
 @router.delete("/me")
-async def delete_user_account(input_data: DeleteUserInput, user: User = Depends(get_current_user)):
+async def delete_yourself(input_data: DeleteUserInput, user: User = Depends(get_current_user)):
+    """Deletes the account: uploaded files, quizzes (incl. the search index),
+    API keys, sessions and the user itself. Game results and QuizTivities are
+    removed automatically via FK cascade."""
     if not verify_password(input_data.password, user.password):
         raise HTTPException(status_code=400, detail="Incorrect password")
-    user = await User.objects.filter(id=user.id).get_or_none()
-    await UserSession.objects.filter(user=user).delete()
+
+    storage_items = await StorageItem.objects.filter(user=user).all()
+    file_names = [item.storage_path for item in storage_items if item.storage_path is not None]
+    if file_names:
+        try:
+            await storage.delete(file_names)
+        except DeletionFailedError:
+            pass
+    await StorageItem.objects.filter(user=user).delete()
+
     quizzes = await Quiz.objects.filter(user_id=user).all()
-    quizzes_to_delete = []
-    for quiz in quizzes:
-        if quiz.public:
-            quizzes_to_delete.append(str(quiz.id))
-    if len(quizzes_to_delete) > 0:
-        meilisearch.index(settings.meilisearch_index).delete_documents(quizzes_to_delete)
+    public_quiz_ids = [str(quiz.id) for quiz in quizzes if quiz.public]
+    if public_quiz_ids:
+        meilisearch.index(settings.meilisearch_index).delete_documents(public_quiz_ids)
     await Quiz.objects.filter(user_id=user).delete()
-    await User.objects.filter(id=user.id).delete()
+
+    for api_key in await ApiKey.objects.filter(user=user).all():
+        await redis.delete(f"apikey:{api_key.key}")
+
+    await _sign_out_everywhere(user)
     await user.delete()
 
 
