@@ -6,23 +6,30 @@
 import json
 import random
 import re
+import urllib.parse
 import uuid
 from datetime import datetime
 from random import randint
 
 import ormar.exceptions
-
-from classquiz.helpers import generate_spreadsheet, handle_import_from_excel
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import ValidationError, BaseModel
+from pydantic import BaseModel, ValidationError
 
 from classquiz.auth import get_current_user, get_current_user_optional
-from classquiz.config import redis, settings, storage, meilisearch
-from classquiz.db.models import Quiz, QuizMetaTranslation, User, PlayGame, GameInLobby, QuizQuestion, QuizQuestionType
+from classquiz.config import meilisearch, redis, settings, storage
+from classquiz.db.models import (
+    GameInLobby,
+    PlayGame,
+    Quiz,
+    QuizMetaTranslation,
+    QuizQuestion,
+    QuizQuestionType,
+    User,
+)
+from classquiz.helpers import generate_spreadsheet, handle_import_from_excel
 from classquiz.helpers.box_controller import generate_code
 from classquiz.kahoot_importer.import_quiz import import_quiz
-import urllib.parse
 
 settings = settings()
 
@@ -88,6 +95,7 @@ async def start_quiz(
     custom_field: str | None = None,
     cqcs_enabled: bool = False,
     randomize_answers: bool = False,
+    allow_avatars: bool = False,
     user: User = Depends(get_current_user),
 ):
     try:
@@ -134,12 +142,13 @@ async def start_quiz(
         meta_translations=quiz.meta_translations,
         default_language=quiz.default_language,
         translations=quiz.translations,
+        allow_avatars=allow_avatars,
     )
     code = None
     if cqcs_enabled:
         code = generate_code(6)
         await redis.set(f"game:cqc:code:{code}", game_pin, ex=3600)
-    await redis.set(f"game:{str(game.game_pin)}", game.model_dump_json(), ex=18000)
+    await game.save(game.game_pin, ex=18000)
     await redis.set(f"game_pin:{user.id}:{quiz_id}", game_pin, ex=18000)
 
     await redis.set(
@@ -147,7 +156,11 @@ async def start_quiz(
         GameInLobby(game_id=game.game_id, game_pin=str(game_pin), quiz_title=quiz.title).model_dump_json(),
         ex=900,
     )
-    return {**quiz.model_dump(exclude={"id"}), **game.model_dump(exclude={"questions"}), "cqc_code": code}
+    return {
+        **quiz.model_dump(exclude={"id"}),
+        **game.model_dump(exclude={"questions"}),
+        "cqc_code": code,
+    }
 
 
 class CheckIfCaptchaEnabledResponse(BaseModel):
@@ -178,7 +191,11 @@ async def get_game_id(game_pin: str):
 
 
 @router.get("/list")
-async def get_quiz_list(user: User = Depends(get_current_user), page_size: int | None = 10, page: int | None = 1):
+async def get_quiz_list(
+    user: User = Depends(get_current_user),
+    page_size: int | None = 10,
+    page: int | None = 1,
+):
     try:
         return (
             await Quiz.objects.order_by(Quiz.updated_at.desc())
@@ -187,7 +204,10 @@ async def get_quiz_list(user: User = Depends(get_current_user), page_size: int |
             .all()
         )
     except ormar.exceptions.QueryDefinitionError:
-        raise HTTPException(status_code=400, detail="Invalid page(size). page(size) have to be greater than 0.")
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid page(size). page(size) have to be greater than 0.",
+        )
 
 
 @router.post("/import/{quiz_id}")
@@ -249,7 +269,10 @@ async def export_quiz_answers(export_token: str, game_pin: str):
     player_fields = await redis.hgetall(f"game:{game_pin}:players:custom_fields")
     score_data = await redis.hgetall(f"game_session:{game_pin}:player_scores")
     spreadsheet = await generate_spreadsheet(
-        quiz=quiz, quiz_results=data, player_fields=player_fields, player_scores=score_data
+        quiz=quiz,
+        quiz_results=data,
+        player_fields=player_fields,
+        player_scores=score_data,
     )
 
     def iter_file():

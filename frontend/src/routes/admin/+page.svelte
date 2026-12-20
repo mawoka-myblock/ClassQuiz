@@ -20,6 +20,7 @@ SPDX-License-Identifier: MPL-2.0
 	import { QuizQuestionType, type PlayGame, type QuizData } from '$lib/quiz_types';
 	import type { Player, PlayerAnswer } from '$lib/admin';
 	import { tinykeys } from '$lib/tinykeys';
+	import { use } from 'marked';
 
 	navbarVisible.visible = false;
 
@@ -32,8 +33,8 @@ SPDX-License-Identifier: MPL-2.0
 	interface Props {
 		// };
 		game_pin: string;
-		game_token: string
-		auto_connect: boolean
+		game_token: string;
+		auto_connect: boolean;
 	}
 
 	class GameState implements IGameState {
@@ -41,13 +42,13 @@ SPDX-License-Identifier: MPL-2.0
 		public players: Player[];
 		public player_scores: Record<string, number>;
 		public selected_question: number;
-		public timer_res: string;
+		public timer_res?: string;
 		public question_results: any;
 		public answer_count: number;
 		public shown_question_now: number;
 		public final_results: Array<null> | Array<Array<PlayerAnswer>>;
 		public game_started: boolean;
-		public quiz_data: PlayGame;
+		public quiz_data: PlayGame | null;
 		public control_visible: boolean;
 
 		constructor(game_id: string) {
@@ -106,12 +107,13 @@ SPDX-License-Identifier: MPL-2.0
 	const game_pin = data.game_pin;
 	let errorMessage = $state('');
 	let selected_language: string | undefined = $state();
-	let available_languages: undefined | string[] = $state()
+	let available_languages: undefined | string[] = $state();
 	let success = $state(false);
 	let dataexport_download_a = $state();
 	let warnToLeave = true;
 	let export_token: string | undefined = $state(undefined);
 	let wakelock: undefined | WakeLockSentinel = $state();
+	let username_avatar_map: undefined | { [username: string]: string } = $state();
 
 	const socket_game_controls: SocketGameControls = new SocketGameControls(socket);
 	let game_state: GameState = $state(new GameState(game_token));
@@ -207,6 +209,10 @@ SPDX-License-Identifier: MPL-2.0
 
 	socket.on('results_saved_successfully', (_) => {
 		results_saved = true;
+	});
+
+	socket.on('avatar_updated', (data: { [username: string]: string }) => {
+		username_avatar_map = { ...username_avatar_map, ...data };
 	});
 
 	const confirmUnload = (event) => {
@@ -322,7 +328,11 @@ SPDX-License-Identifier: MPL-2.0
 				</div>
 			</div>
 		{/if}
-		<FinalResults bind:data={game_state.player_scores} {show_final_results} />
+		<FinalResults
+			bind:data={game_state.player_scores}
+			{show_final_results}
+			{username_avatar_map}
+		/>
 	{/if}
 	{#if !success}
 		{#if errorMessage !== ''}
@@ -330,14 +340,24 @@ SPDX-License-Identifier: MPL-2.0
 		{/if}
 	{:else if !game_state.game_started}
 		<GameNotStarted
+			{username_avatar_map}
 			{game_pin}
 			bind:game_state
 			{socket_game_controls}
 			cqc_code={page.url.searchParams.get('cqc_code')}
-			bind:selected_language {available_languages}
+			bind:selected_language
+			{available_languages}
 		/>
 	{:else}
-		<SomeAdminScreen {game_token} {bg_color} bind:game_state bind:selected_language {available_languages} {show_final_results} />
+		<SomeAdminScreen
+			{username_avatar_map}
+			{game_token}
+			{bg_color}
+			bind:game_state
+			bind:selected_language
+			{available_languages}
+			{show_final_results}
+		/>
 	{/if}
 </div>
 <a

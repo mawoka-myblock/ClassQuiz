@@ -63,6 +63,7 @@ dev = [
     "pytest-order",
     "pre-commit",
     "python-socketio[client]",
+    "playwright>=1.66.1",
 ]
 
 [tool.black]

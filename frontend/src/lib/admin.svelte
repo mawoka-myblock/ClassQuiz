@@ -29,11 +29,12 @@ SPDX-License-Identifier: MPL-2.0
 
 	interface Props {
 		game_token: string;
-		bg_color: string;
+		bg_color?: string;
 		game_state: IGameState;
 		selected_language?: string;
 		available_languages?: string[];
-		show_final_results: boolean
+		show_final_results: boolean,
+		username_avatar_map: undefined | { [username: string]: string }
 	}
 
 	let {
@@ -42,7 +43,8 @@ SPDX-License-Identifier: MPL-2.0
 		game_state = $bindable(),
 		selected_language = $bindable(),
 		available_languages,
-		show_final_results
+		show_final_results,
+		username_avatar_map
 	}: Props = $props();
 
 	socket.on('get_question_results', () => {
@@ -182,6 +184,7 @@ SPDX-License-Identifier: MPL-2.0
 					question={game_state.quiz_data.questions[game_state.selected_question]}
 					{selected_language}
 					{translations}
+					{username_avatar_map}
 				/>
 			{/await}
 		{:else}
@@ -189,6 +192,7 @@ SPDX-License-Identifier: MPL-2.0
 				<Spinner />
 			{:then c}
 				<c.default
+					{username_avatar_map}
 					bind:data={game_state.player_scores}
 					question={game_state.quiz_data.questions[game_state.selected_question]}
 					new_data={game_state.question_results}

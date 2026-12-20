@@ -3,13 +3,34 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
-import py_avataaars_no_png as pa
-from random import choice
 import gzip
+from random import choice
+
+import py_avataaars_no_png as pa
+
+_RANDOM_MOUTH_TYPES = (
+    pa.MouthType.DEFAULT,
+    pa.MouthType.SMILE,
+    pa.MouthType.TONGUE,
+    pa.MouthType.TWINKLE,
+)
+_RANDOM_AVATAR_FIELDS = (
+    list(pa.SkinColor),
+    list(pa.TopType),
+    list(pa.HairColor),
+    list(pa.FacialHairType),
+    list(pa.HairColor),  # facial hair color
+    list(_RANDOM_MOUTH_TYPES),
+    list(pa.EyebrowType),
+    list(pa.AccessoriesType),
+    list(pa.Color),  # hat color
+    list(pa.ClotheType),
+    list(pa.Color),  # clothe color
+    list(pa.ClotheGraphicType),
+)
 
 
 def _gen_avatar() -> str:
-    mouth_type = pa.MouthType
     avatar = pa.PyAvataaar(
         style=pa.AvatarStyle.TRANSPARENT,
         skin_color=choice(list(pa.SkinColor)),
@@ -18,7 +39,7 @@ def _gen_avatar() -> str:
         facial_hair_color=choice(list(pa.HairColor)),
         top_type=choice(list(pa.TopType)),
         hat_color=choice(list(pa.Color)),
-        mouth_type=choice([mouth_type.DEFAULT, mouth_type.SMILE, mouth_type.TONGUE, mouth_type.TWINKLE]),
+        mouth_type=choice(_RANDOM_MOUTH_TYPES),
         eye_type=pa.EyesType.DEFAULT,  # choice(list(pa.EyesType))
         eyebrow_type=choice(list(pa.EyebrowType)),
         nose_type=choice(list(pa.NoseType)),
@@ -28,6 +49,10 @@ def _gen_avatar() -> str:
         clothe_graphic_type=choice(list(pa.ClotheGraphicType)),
     )
     return avatar.render_svg()
+
+
+def get_rnd_avatar_string() -> str:
+    return ",".join(str(choice(members).value) for members in _RANDOM_AVATAR_FIELDS)
 
 
 def gzipped_user_avatar() -> bytes:

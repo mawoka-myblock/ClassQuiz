@@ -5,21 +5,22 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	// import AudioPlayer from '$lib/play/audio_player.svelte';
 	import ControllerCodeDisplay from '$lib/components/controller/code.svelte';
 	import { getLocalization } from '$lib/i18n';
 	import GrayButton from '$lib/components/buttons/gray.svelte';
 	import { fade } from 'svelte/transition';
 	import { SocketGameControls } from '$lib/play/admin/socket_game_controls.ts';
 	import type { IGameState } from '$lib/play/admin/game_state';
+	import { render_avatar, id_string_to_data } from '$lib/avatar_render';
 
 	interface Props {
 		game_pin: string;
 		game_state: IGameState;
 		socket_game_controls: SocketGameControls;
-		cqc_code: string;
+		cqc_code: string | null;
 		selected_language?: string;
 		available_languages?: string[];
+		username_avatar_map: undefined | { [username: string]: string };
 	}
 
 	let {
@@ -28,12 +29,12 @@ SPDX-License-Identifier: MPL-2.0
 		socket_game_controls,
 		cqc_code = $bindable(),
 		selected_language = $bindable(),
-		available_languages
+		available_languages,
+		username_avatar_map
 	}: Props = $props();
 
 	let fullscreen_open = $state(false);
 	const { t } = getLocalization();
-	let play_music = $state(false);
 
 	if (cqc_code === 'null') {
 		cqc_code = null;
@@ -49,7 +50,9 @@ SPDX-License-Identifier: MPL-2.0
 					bind:value={selected_language}
 					class="h-full w-fit p-2 bg-gray-50 dark:bg-gray-700 rounded-lg mx-auto"
 				>
-					<option value={game_state.quiz_data.default_language}>{game_state.quiz_data.default_language}</option>
+					<option value={game_state.quiz_data.default_language}
+						>{game_state.quiz_data.default_language}</option
+					>
 					{#each available_languages as lng}
 						<option value={lng}>{lng}</option>
 					{/each}
@@ -129,14 +132,20 @@ SPDX-License-Identifier: MPL-2.0
 	<div class="flex flex-row w-full mt-4 px-10 flex-wrap">
 		{#if game_state.players.length > 0}
 			{#each game_state.players as player}
-				<div class="p-2 m-2 border-2 border-[#B07156] rounded-sm hover:cursor-pointer">
-					<span
-						class="hover:line-through text-lg"
+				<div class="p-2 m-2 border-2 border-[#B07156] rounded-sm flex flex-col">
+					<button
+						class="hover:line-through text-lg mx-auto hover:cursor-pointer"
 						onclick={() => {
 							socket_game_controls.kick_player(player.username, game_state.players);
-						}}>{player.username}</span
+						}}>{player.username}</button
 					>
-					<!--					<button>{$t('words.kick')}</button>-->
+					{#if username_avatar_map?.[player.username]}
+						<div>
+							{@html render_avatar(
+								id_string_to_data(username_avatar_map[player.username])
+							)}
+						</div>
+					{/if}
 				</div>
 			{/each}
 		{/if}

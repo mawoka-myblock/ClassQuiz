@@ -4,6 +4,7 @@
 
 from pydantic import BaseModel, ValidationInfo, field_validator
 
+from classquiz.config import redis
 from classquiz.db.models import QuizQuestion, QuizQuestionType, VotingQuizAnswer
 
 
@@ -40,7 +41,11 @@ class ReturnQuestion(QuizQuestion):
     type: QuizQuestionType = QuizQuestionType.ABCD
 
     @field_validator("answers")
-    def answers_not_none_if_abcd_type(cls, v, info: ValidationInfo):
+    def answers_not_none_if_abcd_type(
+        cls,
+        v: list[ABCDQuizAnswerWithoutSolution] | RangeQuizAnswerWithoutSolution | list[VotingQuizAnswer],
+        info: ValidationInfo,
+    ):
         if info.data["type"] == QuizQuestionType.ABCD and type(v[0]) is not ABCDQuizAnswerWithoutSolution:
             raise ValueError("Answers can't be none if type is ABCD")
         if info.data["type"] == QuizQuestionType.RANGE and type(v) is not RangeQuizAnswerWithoutSolution:
@@ -67,3 +72,25 @@ class KickPlayerInput(BaseModel):
 
 class ConnectSessionIdEvent(BaseModel):
     session_id: str
+
+
+class SetAvatarInput(BaseModel):
+    avatar: str
+
+
+class PlayerAvatar(BaseModel):
+    username: str
+    avatar: str
+
+    async def save(self, game_pin: str):
+        print("saving avatara", self.username, self.avatar)
+        await redis.hset(f"game:{game_pin}:players:avatars", self.username, self.avatar)
+
+    @classmethod
+    async def get_all(cls, game_pin: str) -> dict[str, str]:
+        return await redis.hgetall(f"game:{game_pin}:players:avatars")
+
+    @classmethod
+    async def get_by_username(cls, game_pin: str, username: str) -> dict[str, str] | None:
+        redis_res = await redis.hget(f"game:{game_pin}:players:avatars", username)
+        return {username: redis_res} if redis_res is not None else {}

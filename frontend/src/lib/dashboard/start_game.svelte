@@ -5,7 +5,6 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	// import { alertModal } from '$lib/stores';
 	import { captcha_enabled } from '$lib/config';
 	import StartGameBackground from './start_game_background.svg';
 	import { fade } from 'svelte/transition';
@@ -22,6 +21,7 @@ SPDX-License-Identifier: MPL-2.0
 	let custom_field = $state('');
 	let cqcs_enabled = $state(false);
 	let randomized_answers = $state(false);
+	let allow_avatars = $state(true);
 
 	const tippy = createTippy({
 		arrow: true,
@@ -43,14 +43,14 @@ SPDX-License-Identifier: MPL-2.0
 		const randomized_answers_parsed = randomized_answers ? 'True' : 'False';
 		if (captcha_enabled && captcha_selected) {
 			res = await fetch(
-				`/api/v1/quiz/start/${id}?captcha_enabled=True&game_mode=${selected_game_mode}&custom_field=${custom_field}&cqcs_enabled=${cqcs_enabled_parsed}`,
+				`/api/v1/quiz/start/${id}?captcha_enabled=True&game_mode=${selected_game_mode}&custom_field=${custom_field}&cqcs_enabled=${cqcs_enabled_parsed}&allow_avatars=${allow_avatars}`,
 				{
 					method: 'POST'
 				}
 			);
 		} else {
 			res = await fetch(
-				`/api/v1/quiz/start/${id}?captcha_enabled=False&game_mode=${selected_game_mode}&custom_field=${custom_field}&cqcs_enabled=${cqcs_enabled_parsed}&randomize_answers=${randomized_answers_parsed}`,
+				`/api/v1/quiz/start/${id}?captcha_enabled=False&game_mode=${selected_game_mode}&custom_field=${custom_field}&cqcs_enabled=${cqcs_enabled_parsed}&randomize_answers=${randomized_answers_parsed}&allow_avatars=${allow_avatars}`,
 				{
 					method: 'POST'
 				}
@@ -93,10 +93,12 @@ SPDX-License-Identifier: MPL-2.0
 	});
 </script>
 
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <div
 	class="fixed top-0 left-0 flex justify-center w-screen h-screen bg-black/60 z-50 text-black"
 	transition:fade|global={{ duration: 100 }}
 	onclick={on_parent_click}
+	role="alert"
 >
 	<div
 		class="w-5/6 h-5/6 bg-black m-auto rounded-lg shadow-lg p-4 flex flex-col"
@@ -130,7 +132,9 @@ SPDX-License-Identifier: MPL-2.0
 					rtl:peer-checked:after:-translate-x-full"
 				></span>
 				<span class="ms-3 text-sm font-medium text-gray-900"
-					>Captcha {captcha_selected ? 'enabled' : 'disabled'}</span
+					>{captcha_selected
+						? $t('start_game.captcha_enabled')
+						: $t('start_game.captcha_disabled')}</span
 				>
 			</label>
 		</div>
@@ -139,12 +143,11 @@ SPDX-License-Identifier: MPL-2.0
 				<p class="w-1/3">
 					{$t('start_game.captcha_message')}
 				</p>
-				<!-- Todo: Add translation  -->
 			</div>
 		{/if}
 
 		<div class="grid grid-cols-2 gap-8 my-auto">
-			<div
+			<button
 				class="rounded-lg bg-white shadow-lg cursor-pointer transition-all p-2"
 				class:opacity-50={selected_game_mode !== 'kahoot'}
 				onclick={() => {
@@ -155,8 +158,8 @@ SPDX-License-Identifier: MPL-2.0
 				<p>
 					{$t('start_game.normal_mode_description')}
 				</p>
-			</div>
-			<div
+			</button>
+			<button
 				class="rounded-lg bg-white shadow-lg cursor-pointer transition-all p-2"
 				class:opacity-50={selected_game_mode !== 'normal'}
 				onclick={() => {
@@ -167,7 +170,7 @@ SPDX-License-Identifier: MPL-2.0
 				<p>
 					{$t('start_game.old_school_mode_description')}
 				</p>
-			</div>
+			</button>
 		</div>
 		<div class="flex justify-center items-center my-auto">
 			<label class="mr-4">{$t('result_page.custom_field')}</label>
@@ -199,18 +202,33 @@ SPDX-License-Identifier: MPL-2.0
 					peer-checked:after:translate-x-full
 					rtl:peer-checked:after:-translate-x-full"
 				></span>
-				<span class="ms-3 text-sm font-medium text-gray-900"
-					><a
+				<span class="ms-3 text-sm font-medium text-gray-900 inline-flex items-center gap-1">
+					{$t(cqcs_enabled ? 'start_game.cqc_enabled' : 'start_game.cqc_disabled')}
+					<a
 						href="/controller"
 						target="_blank"
-						use:tippy={{
-							content:
-								'ClassQuizControllers are small physical devices to play ClassQuiz. Click to learn more.'
-						}}
-						class="decoration-dashed underline cursor-help">ClassQuizControllers</a
+						use:tippy={{ content: $t('start_game.cqc_description') }}
+						aria-label={$t('start_game.cqc_description')}
+						class="cursor-help inline-flex"
 					>
-					are {cqcs_enabled ? 'enabled' : 'disabled'}</span
-				>
+						<!-- heroicons/information-circle -->
+						<svg
+							class="w-4 h-4"
+							aria-hidden="true"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							viewBox="0 0 24 24"
+							xmlns="http://www.w3.org/2000/svg"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
+							/>
+						</svg>
+					</a>
+				</span>
 			</label>
 		</div>
 		<div class="flex justify-center w-full my-auto">
@@ -238,7 +256,36 @@ SPDX-License-Identifier: MPL-2.0
 					peer-checked:after:translate-x-full
 					rtl:peer-checked:after:-translate-x-full"
 				></span>
-				<span class="ms-3 text-sm font-medium text-gray-900"> Randomize answers</span>
+				<span class="ms-3 text-sm font-medium text-gray-900"
+					>{$t('start_game.randomize_answers')}</span
+				>
+			</label>
+		</div>
+		<div class="flex justify-center w-full my-auto">
+			<label for="allow-avatars" class="inline-flex relative items-center cursor-pointer">
+				<input
+					type="checkbox"
+					bind:checked={allow_avatars}
+					id="allow-avatars"
+					class="sr-only peer"
+				/>
+				<span
+					class="w-14 h-7 bg-gray-200 rounded-full
+					peer-focus:outline-hidden peer-focus:ring-4 peer-focus:ring-blue-300
+					dark:peer-focus:ring-blue-800 dark:bg-gray-700
+					peer-checked:bg-blue-600
+					relative
+					after:content-['']
+					after:absolute after:top-0.5 after:start-[4px]
+					after:bg-white after:border-gray-300 after:border
+					after:rounded-full after:h-6 after:w-6
+					after:transition-all
+					peer-checked:after:translate-x-full
+					rtl:peer-checked:after:-translate-x-full"
+				></span>
+				<span class="ms-3 text-sm font-medium text-gray-900"
+					>{$t('start_game.allow_avatars')}</span
+				>
 			</label>
 		</div>
 

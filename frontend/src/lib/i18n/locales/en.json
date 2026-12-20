@@ -451,7 +451,14 @@
         "normal_mode_description": "Question and answer will only be shown on admins screen. The players will only have colored buttons with symbols matching these on the screen of the admin.",
         "old_school_mode": "Old-School",
         "old_school_mode_description": "Questions and images will be shown on both admins screen and on the screen of the players",
-        "start_game": "Start Game"
+        "start_game": "Start Game",
+        "cqc_description": "ClassQuizControllers are small physical devices to play ClassQuiz. Click to learn more.",
+        "randomize_answers": "Randomize answers",
+        "allow_avatars": "Allow avatars",
+        "captcha_enabled": "Captcha enabled",
+        "captcha_disabled": "Captcha disabled",
+        "cqc_enabled": "ClassQuizControllers are enabled",
+        "cqc_disabled": "ClassQuizControllers are disabled"
     },
     "quiztivity": {
         "editor": {
