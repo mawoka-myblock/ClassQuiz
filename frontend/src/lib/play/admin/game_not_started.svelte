@@ -139,7 +139,7 @@ SPDX-License-Identifier: MPL-2.0
 							socket_game_controls.kick_player(player.username, game_state.players);
 						}}>{player.username}</button
 					>
-					{#if username_avatar_map}
+					{#if username_avatar_map?.[player.username]}
 						<div>
 							{@html render_avatar(
 								id_string_to_data(username_avatar_map[player.username])

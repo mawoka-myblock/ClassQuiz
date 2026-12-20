@@ -16,9 +16,10 @@ SPDX-License-Identifier: MPL-2.0
 		data: any;
 		username?: any;
 		show_final_results: boolean;
+		username_avatar_map: undefined | { [username: string]: string };
 	}
 
-	let { data = $bindable(), username, show_final_results }: Props = $props();
+	let { data = $bindable(), username, show_final_results, username_avatar_map }: Props = $props();
 
 	let player_names = $derived(Object.keys(data).sort((a, b) => {
 		const scoreA = parseFloat(data[a]) || 0;

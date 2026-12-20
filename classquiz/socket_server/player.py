@@ -112,7 +112,9 @@ async def join_game(sid: str, data: dict):
     if game_data.allow_avatars:
         avatar = get_rnd_avatar_string()
         await PlayerAvatar(avatar=avatar, username=session["username"]).save(session["game_pin"])
-        await sio.emit("avatar_updated", {session["username"]: avatar}, room=session["game_pin"])
+        # The admin listens on their own room, players on the game room.
+        for room in (session["game_pin"], f"admin:{session['game_pin']}"):
+            await sio.emit("avatar_updated", {session["username"]: avatar}, room=room)
 
 
 @sio.event
@@ -226,7 +228,9 @@ async def set_avatar(sid: str, data: dict):
         print(f"set_avatar: invalid input: {e}")
         return
     await PlayerAvatar(avatar=d.avatar, username=session["username"]).save(session["game_pin"])
-    await sio.emit("avatar_updated", {session["username"]: d.avatar}, room=session["game_pin"])
+    # The admin listens on their own room, players on the game room.
+    for room in (session["game_pin"], f"admin:{session['game_pin']}"):
+        await sio.emit("avatar_updated", {session["username"]: d.avatar}, room=room)
 
 
 @sio.event

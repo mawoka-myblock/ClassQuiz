@@ -100,7 +100,7 @@ SPDX-License-Identifier: MPL-2.0
 				<thead>
 					<tr>
 						<th class="p-2 border-r border-r-black border-b-2 border-b-black"
-							>{$t('words.name')}</th
+							>{$t('words.player')}</th
 						>
 						<th class="p-2 border-b-2 border-b-black"
 							>{$t('words.point', { count: 2 })}</th
@@ -115,15 +115,21 @@ SPDX-License-Identifier: MPL-2.0
 				<tbody>
 					{#each player_names as player, i (player)}
 						<tr animate:flip>
-							<td class:hidden={i > 3} class="p-2 border-r border-r-black"
-								>{player}
-								{#if username_avatar_map && username_avatar_map[player]}
-									<div class="w-8 h-8 [&_svg]:block [&_svg]:w-full [&_svg]:h-auto">
-										{@html render_avatar(
-											id_string_to_data(username_avatar_map[player])
-										)}
-									</div>{/if}</td
-							>
+							<td class:hidden={i > 3} class="p-2 border-r border-r-black">
+								<div class="flex items-center gap-3">
+									{#if username_avatar_map?.[player]}
+										<div
+											class="w-20 h-20 shrink-0 rounded-full overflow-hidden
+                                            [&_svg]:block [&_svg]:w-full [&_svg]:h-auto"
+										>
+											{@html render_avatar(
+												id_string_to_data(username_avatar_map[player])
+											)}
+										</div>
+									{/if}
+									<span>{player}</span>
+								</div>
+							</td>
 							<td class:hidden={i > 3} class="p-2">{data[player]}</td>
 							{#if show_new_score_clicked}
 								<td

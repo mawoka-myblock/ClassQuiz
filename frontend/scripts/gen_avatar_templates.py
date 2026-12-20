@@ -5,8 +5,8 @@
 # the python jina2 templates into a way fopr the frontend to read
 
 
-import itertools
 import importlib.resources
+import itertools
 import json
 import pathlib
 import re

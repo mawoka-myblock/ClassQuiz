@@ -2,8 +2,8 @@
 #
 # SPDX-License-Identifier: MPL-2.0
 import random
-import time
 import sys
+import time
 
 import socketio
 
