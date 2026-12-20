@@ -298,7 +298,6 @@ SPDX-License-Identifier: MPL-2.0
 
 	let bg_color = $derived(gameData ? gameData.background_color : undefined);
 
-	// The rest
 </script>
 
 <svelte:window onbeforeunload={confirmUnload} />
@@ -314,7 +313,12 @@ SPDX-License-Identifier: MPL-2.0
 		{#if !gameMeta.started && gameData === undefined}
 			<JoinGame bind:game_pin bind:game_mode bind:username />
 		{:else if JSON.stringify(final_results) !== JSON.stringify([null])}
-			<ShowEndScreen bind:data={scores} show_final_results={true} {username} />
+			<ShowEndScreen
+				bind:data={scores}
+				show_final_results={true}
+				{username}
+				username_avatar_map={undefined}
+			/>
 		{:else if gameData !== undefined && question_index === ''}
 			<ShowWaiting
 				title={selected_language
@@ -339,7 +343,6 @@ SPDX-License-Identifier: MPL-2.0
 						{time_left}
 						{solution}
 						{selected_language}
-						{default_language}
 						translations={question_translation}
 					/>
 				</div>

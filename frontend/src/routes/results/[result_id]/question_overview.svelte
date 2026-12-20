@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import type { Question } from '$lib/quiz_types';
+	import type { AnswerWithScoreAndTime, Question } from '$lib/quiz_types';
 	import { fly } from 'svelte/transition';
 	import QuestionTab from './question_tab_dropdown.svelte';
 	import { QuizQuestionType } from '$lib/quiz_types';
@@ -15,13 +15,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	interface Props {
 		questions: Question[];
-		answers: {
-			username: string;
-			answer: string;
-			right: boolean;
-			tike_taken: number;
-			score: number;
-		}[][];
+		answers: AnswerWithScoreAndTime[][];
 	}
 
 	let { questions, answers }: Props = $props();

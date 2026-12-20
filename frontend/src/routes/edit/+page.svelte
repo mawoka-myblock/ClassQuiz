@@ -87,7 +87,7 @@ SPDX-License-Identifier: MPL-2.0
 	</svg>
 {:then _}
 	{#if quiz_data !== undefined}
-		<Editor bind:data={quiz_data} submit_button_text={$t('words.save')} bind:quiz_id />
+		<Editor bind:data={quiz_data} {quiz_id} />
 	{/if}
 {:catch err}
 	<div class="text-center">

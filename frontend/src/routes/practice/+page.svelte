@@ -5,7 +5,7 @@ SPDX-License-Identifier: MPL-2.0
 -->
 <script lang="ts">
 	import { page } from '$app/state';
-	import type { PublicQuiz } from '$lib/quiz_types';
+	import type { PublicQuiz, Question as QuestionType } from '$lib/quiz_types';
 	import Spinner from '$lib/Spinner.svelte';
 	import TitleScreen from '$lib/practice/title_screen.svelte';
 	import Question from '$lib/practice/question.svelte';
@@ -48,7 +48,7 @@ SPDX-License-Identifier: MPL-2.0
 			{#key unique}
 				{@const translations = (() => {
 					if (!q.translations) {return undefined}
-					const questionTranslations: { [lng: string]: Question } = {};
+					const questionTranslations: { [lng: string]: QuestionType } = {};
 					for (const lng in q.translations) {
 						questionTranslations[lng] = q.translations[lng][selected_question];
 					}
@@ -87,7 +87,7 @@ SPDX-License-Identifier: MPL-2.0
 				</svg>
 			</button>
 			<div>
-				{#if q.default_language}
+				{#if q.default_language && available_languages}
 					<div class="mx-auto flex p-2">
 						<select
 							bind:value={selected_language}

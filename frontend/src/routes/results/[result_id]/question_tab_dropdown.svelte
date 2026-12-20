@@ -7,21 +7,13 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import { getLocalization } from '$lib/i18n';
-	import type { Question } from '$lib/quiz_types';
+	import type { AnswerWithScoreAndTime, Question } from '$lib/quiz_types';
 
 	const { t } = getLocalization();
 
-	interface Answer {
-		username: string;
-		answer: string;
-		right: boolean;
-		time_taken: number;
-		score: number;
-	}
-
 	interface Props {
 		question: Question;
-		answers: Answer[];
+		answers: AnswerWithScoreAndTime[];
 	}
 
 	let { question, answers }: Props = $props();
@@ -54,7 +46,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <div class="flex justify-center">
 	<div class="bg-white p-2 -z-10 w-10/12 rounded-sm dark:bg-gray-700">
-		{#if question.type !== QuizQuestionType.ORDER && question.type !== QuizQuestionType.RANGE}
+		{#if question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.CHECK || question.type === QuizQuestionType.VOTING || question.type === QuizQuestionType.TEXT}
 			<div class="flex flex-col mb-4">
 				{#each question.answers as answer}
 					<div class="grid grid-cols-4">
@@ -71,7 +63,7 @@ SPDX-License-Identifier: MPL-2.0
 								></span>
 							</div>
 							<p>{get_answer_count_for_answer(answer.answer)}</p>
-							{#if question.type !== QuizQuestionType.VOTING && question.type !== QuizQuestionType.TEXT}
+							{#if 'right' in answer}
 								<p class="ml-1">
 									{#if answer.right}✅{:else}❌{/if}
 								</p>

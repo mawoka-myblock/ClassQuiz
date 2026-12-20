@@ -24,9 +24,9 @@ SPDX-License-Identifier: MPL-2.0
 {:then c}
 	<c.default
 		bind:modalOpen={uppyOpen}
-		bind:edit_id
-		bind:data
-		bind:selected_question
+		{edit_id}
+		{data}
+		{selected_question}
 		video_upload={true}
 		library_enabled={false}
 	/>

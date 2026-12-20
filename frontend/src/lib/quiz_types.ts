@@ -121,7 +121,7 @@ export interface OrderQuizAnswer {
 	id?: number;
 }
 
-export interface Question {
+export interface BaseQuestion {
 	question: string;
 	time: string;
 	type?: QuizQuestionType;
@@ -131,13 +131,67 @@ export interface Question {
 	score_multiplier?: number;
 }
 
+export interface ABCDQuestion extends BaseQuestion {
+	type?: QuizQuestionType.ABCD;
+	answers: Answer[];
+}
+
+export interface RangeQuestion extends BaseQuestion {
+	type: QuizQuestionType.RANGE;
+	answers: RangeQuizAnswer;
+}
+
+export interface VotingQuestion extends BaseQuestion {
+	type: QuizQuestionType.VOTING;
+	answers: VotingAnswer[];
+}
+export interface TextQuestion extends BaseQuestion {
+	type: QuizQuestionType.TEXT;
+	answers: TextQuizAnswer[];
+}
+export interface OrderQuestion extends BaseQuestion {
+	type: QuizQuestionType.ORDER;
+	answers: OrderQuizAnswer[];
+}
+
+export interface CheckQuestion extends BaseQuestion {
+	type: QuizQuestionType.CHECK;
+	answers: Answer[];
+}
+export interface SlideQuestion extends BaseQuestion {
+	type: QuizQuestionType.SLIDE;
+	answers: string;
+}
+
+export type Question =
+	| ABCDQuestion
+	| RangeQuestion
+	| VotingQuestion
+	| TextQuestion
+	| OrderQuestion
+	| CheckQuestion
+	| SlideQuestion;
+
 export type Answers =
-	Answer[] | RangeQuizAnswer | VotingAnswer[] | string | TextQuizAnswer[] | OrderQuizAnswer[];
+	| Answer[]
+	| RangeQuizAnswer
+	| VotingAnswer[]
+	| string
+	| TextQuizAnswer[]
+	| OrderQuizAnswer[];
 
 export interface Answer {
 	right: boolean;
 	answer: string;
 	color?: string;
+}
+
+export interface AnswerWithScoreAndTime {
+	username: string;
+	answer: string;
+	right: boolean;
+	time_taken: number;
+	score: number;
 }
 
 export interface AnswerReturnData {

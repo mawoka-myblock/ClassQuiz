@@ -272,7 +272,7 @@ SPDX-License-Identifier: MPL-2.0
 						</svg>
 						<span class="text-lg">{question.time}s</span>
 					</p>
-					{#if question.type === QuizQuestionType.ABCD || question.type === undefined || question.type === QuizQuestionType.CHECK}
+					{#if question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.CHECK}
 						<div class="grid grid-cols-2 gap-4 m-4 p-6">
 							{#each question.answers as answer, index_answer}
 								<div
@@ -281,10 +281,8 @@ SPDX-License-Identifier: MPL-2.0
 										default_colors[index_answer]}; color: {get_foreground_color(
 										answer.color ?? default_colors[index_answer]
 									)}"
-									class:shadow-blue-500={answer.right &&
-										question.type !== QuizQuestionType.VOTING}
-									class:shadow-yellow-500={!answer.right &&
-										question.type !== QuizQuestionType.VOTING}
+									class:shadow-blue-500={answer.right}
+									class:shadow-yellow-500={!answer.right}
 								>
 									<h4 class="text-center">
 										{quiz.translations?.[selected_language ?? 'unknown']?.[
@@ -312,11 +310,10 @@ SPDX-License-Identifier: MPL-2.0
 						</ul>
 					{:else if question.type === QuizQuestionType.VOTING || question.type === QuizQuestionType.TEXT}
 						<div class="grid grid-cols-2 gap-4 m-4 p-6">
-							{#each question.answers as _, index_answer}
+							{#each question.answers as answer}
 								<div class="p-1 rounded-lg py-4 dark:bg-gray-500 bg-gray-300">
 									<h4 class="text-center">
-										{quiz.questions[index_question].answers[index_answer]
-											.answer}
+										{answer.answer}
 									</h4>
 								</div>
 							{/each}

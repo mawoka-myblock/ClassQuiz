@@ -23,17 +23,17 @@ SPDX-License-Identifier: MPL-2.0
 
 	const { t } = getLocalization();
 	let timer_interval: NodeJS.Timeout;
-	let timer_res = $state(undefined);
+	let timer_res: undefined | string = $state(undefined);
 	let selected_question = $state(-1);
 	let game_started = $state(false);
 	let question_results = $state();
 	let final_results = $state([null]);
 	let warnToLeave = true;
-	let dataexport_download_a: HTMLAnchorElement = $state();
+	let dataexport_download_a: HTMLAnchorElement | undefined = $state();
 
 	let players: Array<{ sid: string; username: string }> = $state([]);
 
-	let game_data: QuizData = $state();
+	let game_data: QuizData | undefined = $state();
 	let shown_question_now: number;
 	let control_visible = $state(false);
 
@@ -102,6 +102,7 @@ SPDX-License-Identifier: MPL-2.0
 		}
 	};
 	let circular_progress = $derived.by(() => {
+		if (!game_data || !timer_res) return 0;
 		try {
 			return (
 				1 -
@@ -143,6 +144,7 @@ SPDX-License-Identifier: MPL-2.0
 		}
 	});
 	socket.on('set_question_number', (data) => {
+		if (!game_data) return;
 		timer_res = '0';
 		clearInterval(timer_interval);
 		question_results = null;
@@ -162,6 +164,7 @@ SPDX-License-Identifier: MPL-2.0
 	});
 
 	socket.on('export_token', (int_data) => {
+		if (!dataexport_download_a || !game_data) return;
 		warnToLeave = false;
 		dataexport_download_a.href = `/api/v1/quiz/export_data/${int_data}?ts=${new Date().getTime()}&game_pin=${
 			game_data.game_pin
@@ -178,7 +181,7 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 <svelte:window onbeforeunload={confirmUnload} />
-{#if game_started}
+{#if game_started && game_data}
 	{#if selected_question + 1 === game_data.questions.length && ((timer_res === '0' && question_results !== null) || game_data?.questions?.[selected_question]?.type === QuizQuestionType.SLIDE)}
 		{#if JSON.stringify(final_results) === JSON.stringify([null])}
 			<button onclick={get_final_results} class="admin-button">Get final results </button>
@@ -237,33 +240,35 @@ SPDX-License-Identifier: MPL-2.0
 			<c.default question={game_data.questions[selected_question]} />
 		{/await}
 	{:else}
+		{@const question = game_data.questions[selected_question]}
 		<div class="flex flex-col justify-center w-screen h-1/6">
 			<h1 class="text-6xl text-center">
-				{@html game_data.questions[selected_question].question}
+				{@html question.question}
 			</h1>
 			<!--			<span class='text-center py-2 text-lg'>{$t('admin_page.time_left')}: {timer_res}</span>-->
 			<div class="mx-auto my-2">
-				<CircularTimer text={timer_res} progress={circular_progress} color="#ef4444" />
+				<CircularTimer
+					text={timer_res ?? '0'}
+					progress={circular_progress}
+					color="#ef4444"
+				/>
 			</div>
-			{#if game_data.questions[selected_question].image !== null}
+			{#if question.image !== null}
 				<div>
 					<img
-						src="/api/v1/storage/download/{game_data.questions[selected_question]
-							.image}"
+						src="/api/v1/storage/download/{question.image}"
 						class="max-h-[20vh] object-cover mx-auto mb-8 w-auto"
 						alt="Content for Question"
 					/>
 				</div>
 			{/if}
-			{#if game_data.questions[selected_question].type === QuizQuestionType.ABCD || game_data.questions[selected_question].type === QuizQuestionType.VOTING}
+			{#if question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.VOTING}
 				<div class="grid grid-cols-2 gap-2 w-full p-4">
-					{#each game_data.questions[selected_question].answers as answer, i}
+					{#each question.answers as answer, i}
 						<div
 							class="rounded-lg h-fit flex"
 							style="background-color: {answer.color ?? '#B45309'}"
-							class:opacity-50={!answer.right &&
-								game_data.questions[selected_question].type ===
-									QuizQuestionType.ABCD}
+							class:opacity-50={'right' in answer && !answer.right}
 						>
 							<span class="text-center text-2xl px-2 py-4 w-full text-black"
 								>{answer.answer}</span
@@ -282,8 +287,8 @@ SPDX-License-Identifier: MPL-2.0
 				<Spinner />
 			{:then c}
 				<c.default
-					bind:data={question_results}
-					bind:question={game_data.questions[selected_question]}
+					data={question_results}
+					question={game_data.questions[selected_question]}
 				/>
 			{/await}
 		{/if}
@@ -324,7 +329,7 @@ SPDX-License-Identifier: MPL-2.0
 
 <a
 	onclick={request_answer_export}
-	href="#"
+	href="PLACEHOLDER"
 	bind:this={dataexport_download_a}
 	class="absolute -top-3/4 -left-3/4 opacity-0 hidden">Download</a
 >
