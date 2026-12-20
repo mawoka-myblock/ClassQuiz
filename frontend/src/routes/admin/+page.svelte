@@ -328,7 +328,11 @@ SPDX-License-Identifier: MPL-2.0
 				</div>
 			</div>
 		{/if}
-		<FinalResults bind:data={game_state.player_scores} {show_final_results} />
+		<FinalResults
+			bind:data={game_state.player_scores}
+			{show_final_results}
+			{username_avatar_map}
+		/>
 	{/if}
 	{#if !success}
 		{#if errorMessage !== ''}
