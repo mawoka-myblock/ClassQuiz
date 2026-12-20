@@ -211,21 +211,17 @@ async def leave_game(sid: str):
 async def set_avatar(sid: str, data: dict):
     try:
         session = await get_session(sid, sio)
-    except Exception as e:
-        print(f"set_avatar: rejecting {sid}, no valid session: {e!r}")
+    except Exception:
         return
     if "game_pin" not in session or "username" not in session:
-        print(f"set_avatar: rejecting {sid}, session is not a player session: {session!r}")
         return
     game_data = await PlayGame.get_from_redis(session["game_pin"])
     if not game_data.allow_avatars:
-        print(f"set_avatar: rejecting, avatars are disabled in game {session['game_pin']}")
         return
     try:
         d = SetAvatarInput(**data)
-    except ValidationError as e:
+    except ValidationError:
         await sio.emit("error", room=sid)
-        print(f"set_avatar: invalid input: {e}")
         return
     await PlayerAvatar(avatar=d.avatar, username=session["username"]).save(session["game_pin"])
     # The admin listens on their own room, players on the game room.

@@ -139,11 +139,9 @@ async def import_quiz(file: UploadFile = File(), user: User = Depends(get_curren
         if len(res) != 2:
             continue
         [index, image_data] = res
-        print(len(image_data))
         img_data = io.BytesIO(image_data)
         mime_type = magic.from_buffer(img_data.read(2048), mime=True)
         img_data.seek(0)
-        print(mime_type)
         if mime_type not in ALLOWED_MIME_TYPES:
             # Never store an imported file with an active type (HTML, SVG, ...).
             mime_type = "application/octet-stream"

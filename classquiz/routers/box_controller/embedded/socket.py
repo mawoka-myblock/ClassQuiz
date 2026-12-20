@@ -20,7 +20,6 @@ router = APIRouter()
 
 
 async def submit_answer_fn(data_answer: int, game_pin: str, player_id: str, now: datetime):
-    print(data_answer)
     game = await PlayGame.get_from_redis(game_pin)
     if not game.question_show:
         print("Not showing q")

@@ -93,7 +93,6 @@ def verify_webauthn(data, fidocredentialss: list[FidoCredentials], login_session
             credential_current_sign_count=user_cred.sign_count,
             require_user_verification=False,
         )
-        print("logging in...")
         return True
     except Exception as err:
         print(err)
@@ -232,7 +231,6 @@ async def step_1_endpoint(session_id: str, data: StepInput, request: Request, re
         if isinstance(data.data, str) and verify_password(data.data, user.password):
             return await _factor_succeeded(step_id, session_id, login_session, user, request, response)
         else:
-            print("Wrong Password")
             raise HTTPException(401, detail="wrong credentials")
     elif data.auth_type == StartLoginResponseTypes.PASSKEY:
         verify_webauthn(data=data.data, fidocredentialss=user.fidocredentialss, login_session=login_session)
@@ -244,7 +242,6 @@ async def step_1_endpoint(session_id: str, data: StepInput, request: Request, re
             await user.update()
             return await _finish_login(session_id, user, request, response)
         else:
-            print("Wrong Backup-Code")
             raise HTTPException(status_code=401)
     elif data.auth_type == StartLoginResponseTypes.TOTP:
         attempts = await _count_attempt(f"login_totp_attempts:{user.id.hex}", TOTP_ATTEMPT_WINDOW_SECONDS)

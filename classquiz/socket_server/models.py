@@ -83,7 +83,6 @@ class PlayerAvatar(BaseModel):
     avatar: str
 
     async def save(self, game_pin: str):
-        print("saving avatara", self.username, self.avatar)
         await redis.hset(f"game:{game_pin}:players:avatars", self.username, self.avatar)
 
     @classmethod

@@ -20,7 +20,6 @@ from thumbhash import image_to_thumbhash
 
 # skipcq: PYL-W0613
 async def clean_editor_images_up(ctx):
-    print("Cleaning images up")
     edit_sessions = await redis.smembers("edit_sessions")
     for session_id in edit_sessions:
         session = await redis.get(f"edit_session:{session_id}")
