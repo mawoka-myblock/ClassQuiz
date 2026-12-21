@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ValidationError
 
 from classquiz.auth import verify_password
+from classquiz.cache import clear_cache_for_account
 from classquiz.config import redis, settings
 
 from classquiz.db.models import User, FidoCredentials
@@ -239,7 +240,8 @@ async def step_1_endpoint(session_id: str, data: StepInput, request: Request, re
         # A backup code replaces every other factor, so it is only valid as step 1.
         if step_id == 1 and isinstance(data.data, str) and secrets.compare_digest(user.backup_code, data.data):
             user.backup_code = os.urandom(32).hex()
-            await user.update()
+            await user.update(_columns=["backup_code"])
+            await clear_cache_for_account(user)
             return await _finish_login(session_id, user, request, response)
         else:
             raise HTTPException(status_code=401)
