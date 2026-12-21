@@ -15,6 +15,7 @@ SPDX-License-Identifier: MPL-2.0
 	import FinalResults from '$lib/play/admin/final_results.svelte';
 	import GrayButton from '$lib/components/buttons/gray.svelte';
 	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import { SocketGameControls } from '$lib/play/admin/socket_game_controls.ts';
 	import type { IGameState } from '$lib/play/admin/game_state.ts';
 	import { QuizQuestionType, type PlayGame, type QuizData } from '$lib/quiz_types';
@@ -105,6 +106,16 @@ SPDX-License-Identifier: MPL-2.0
 	let game_mode = $state();
 	let { auto_connect, game_token } = $state(data);
 	const game_pin = data.game_pin;
+	if (browser) {
+		const storage_key = `admin_token:${game_pin}`;
+		if (game_token !== '') {
+			// Old-style link with the host secret in the URL: keep it and clean the address bar
+			localStorage.setItem(storage_key, game_token);
+		} else {
+			// localStorage, so a browser restart or a second tab on this computer can still host the game
+			game_token = localStorage.getItem(storage_key) ?? '';
+		}
+	}
 	let errorMessage = $state('');
 	let selected_language: string | undefined = $state();
 	let available_languages: undefined | string[] = $state();
@@ -119,6 +130,12 @@ SPDX-License-Identifier: MPL-2.0
 	let game_state: GameState = $state(new GameState(game_token));
 
 	const connect = async () => {
+		if (game_token === '') {
+			// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+			// @ts-ignore
+			errorMessage = $t('admin_page.host_token_missing');
+			return;
+		}
 		socket.emit('register_as_admin', {
 			game_pin: game_pin,
 			game_id: game_token
@@ -127,7 +144,21 @@ SPDX-License-Identifier: MPL-2.0
 		const json = await res.json();
 		game_mode = json.game_mode;
 	};
+	const remove_token_from_url = () => {
+		if (!page.url.searchParams.has('token')) {
+			return;
+		}
+		const clean_url = new URL(page.url);
+		clean_url.searchParams.delete('token');
+		try {
+			replaceState(clean_url, page.state);
+		} catch (_) {
+			// router not ready yet
+			setTimeout(remove_token_from_url, 50);
+		}
+	};
 	onMount(async () => {
+		remove_token_from_url();
 		try {
 			wakelock = await navigator.wakeLock.request();
 		} catch (_) {}
@@ -188,6 +219,19 @@ SPDX-License-Identifier: MPL-2.0
 		// eslint-disable-next-line @typescript-eslint/ban-ts-comment
 		// @ts-ignore
 		errorMessage = $t('admin_page.already_registered_as_admin');
+	});
+	socket.on('game_not_found', () => {
+		// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+		// @ts-ignore
+		errorMessage = $t('admin_page.game_not_found');
+	});
+	socket.on('error', () => {
+		if (success) {
+			return;
+		}
+		// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+		// @ts-ignore
+		errorMessage = $t('admin_page.host_token_missing');
 	});
 
 	socket.on('start_game', (_) => {

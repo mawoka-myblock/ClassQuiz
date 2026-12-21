@@ -70,9 +70,11 @@ SPDX-License-Identifier: MPL-2.0
 		} else {
 			const data = await res.json();
 			// eslint-disable-next-line no-undef
-			plausible('Started Game', { props: { quiz_id: id, game_id: data.game_id } });
+			plausible('Started Game', { props: { quiz_id: id } });
+			// The game id is the host secret, so it stays out of the address bar and history
+			localStorage.setItem(`admin_token:${data.game_pin}`, data.game_id);
 			window.location.assign(
-				`/admin?token=${data.game_id}&pin=${data.game_pin}&connect=1&cqc_code=${data.cqc_code}`
+				`/admin?pin=${data.game_pin}&connect=1&cqc_code=${data.cqc_code}`
 			);
 		}
 	};

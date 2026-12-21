@@ -11,8 +11,9 @@ export async function load({ parent, url }) {
 	}
 	const token = url.searchParams.get('token');
 	const pin = url.searchParams.get('pin');
+	// The token is normally kept in sessionStorage, only old-style links still carry it
 	let auto_connect = url.searchParams.get('connect') !== null;
-	if (token === null || pin === null) {
+	if (pin === null) {
 		auto_connect = false;
 	}
 	return {
