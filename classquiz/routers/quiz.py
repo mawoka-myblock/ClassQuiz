@@ -29,6 +29,7 @@ from classquiz.db.models import (
 )
 from classquiz.helpers import generate_spreadsheet, handle_import_from_excel
 from classquiz.helpers.box_controller import generate_code
+from classquiz.helpers import add_to_quiz_counter
 from classquiz.kahoot_importer.import_quiz import import_quiz
 
 settings = settings()
@@ -82,8 +83,7 @@ async def get_public_quiz(quiz_id: uuid.UUID, user: User | None = Depends(get_cu
     if quiz is None:
         return JSONResponse(status_code=404, content={"detail": "quiz not found"})
     else:
-        quiz.views += 1
-        await quiz.update()
+        await add_to_quiz_counter(quiz, views=1)
         return PublicQuizResponse(**quiz.model_dump())
 
 
@@ -107,8 +107,7 @@ async def start_quiz(
         quiz = await Quiz.objects.get_or_none(id=quiz_id, public=True)
         if quiz is None:
             return JSONResponse(status_code=404, content={"detail": "quiz not found"})
-    quiz.plays += 1
-    await quiz.update()
+    await add_to_quiz_counter(quiz, plays=1)
     game_pin = randint(100000, 999999)
     if custom_field == "":
         custom_field = None

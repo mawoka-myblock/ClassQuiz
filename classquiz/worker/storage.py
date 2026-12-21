@@ -85,7 +85,8 @@ async def quiz_update(ctx, old_quiz: Quiz, quiz_id: uuid.UUID):
     print("Change detected")
     removed_images = list(set(old_images) - set(new_images))
     added_images = list(set(new_images) - set(old_images))
-    change_made = False
+    # remove() and add() write the links themselves. The quiz row isn't saved here: it was read before the
+    # storage calls, and saving it could undo an edit the owner made meanwhile.
     for image in removed_images:
         if "--" in image:
             await storage.delete([image])
@@ -97,13 +98,9 @@ async def quiz_update(ctx, old_quiz: Quiz, quiz_id: uuid.UUID):
                 await new_quiz.storageitems.remove(item)
             except ormar.exceptions.NoMatch:
                 continue
-            change_made = True
     for image in added_images:
         if "--" not in image:
             item = await StorageItem.objects.get_or_none(id=uuid.UUID(image))
             if item is None:
                 continue
             await new_quiz.storageitems.add(item)
-            change_made = True
-    if change_made:
-        await new_quiz.update()
