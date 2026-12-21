@@ -8,7 +8,7 @@ SPDX-License-Identifier: MPL-2.0
 	import { onMount } from 'svelte';
 	import { getLocalization } from '$lib/i18n';
 	import { socket } from './socket';
-	import { QuizQuestionType } from '$lib/quiz_types';
+	import { QuizQuestionType, type Question as QuestionType } from '$lib/quiz_types';
 	import Spinner from '$lib/Spinner.svelte';
 	import Controls from '$lib/play/admin/controls.svelte';
 	import Question from '$lib/play/admin/question.svelte';
@@ -33,8 +33,8 @@ SPDX-License-Identifier: MPL-2.0
 		game_state: IGameState;
 		selected_language?: string;
 		available_languages?: string[];
-		show_final_results: boolean,
-		username_avatar_map: undefined | { [username: string]: string }
+		show_final_results: boolean;
+		username_avatar_map: undefined | { [username: string]: string };
 	}
 
 	let {
@@ -54,7 +54,9 @@ SPDX-License-Identifier: MPL-2.0
 		game_state.timer_res = '0';
 		game_state.question_results = null;
 		game_state.shown_question_now = data.question_index;
-		game_state.timer_res = game_state.quiz_data.questions[data.question_index].time;
+		if (game_state.quiz_data) {
+			game_state.timer_res = game_state.quiz_data.questions[data.question_index].time;
+		}
 		game_state.selected_question = game_state.selected_question + 1;
 		game_state.answer_count = 0;
 
@@ -120,7 +122,7 @@ SPDX-License-Identifier: MPL-2.0
 		{available_languages}
 	/>
 {/if}
-{#if game_state.timer_res !== '0' && game_state.selected_question >= 0}
+{#if game_state.timer_res && game_state.quiz_data && game_state.timer_res !== '0' && game_state.selected_question >= 0}
 	<span
 		class="fixed top-0 bg-red-500 h-8 transition-all"
 		class:mt-10={game_state.control_visible}
@@ -135,7 +137,7 @@ SPDX-License-Identifier: MPL-2.0
 	class:pt-28={game_state.control_visible}
 	class:pt-12={!game_state.control_visible}
 >
-	{#if game_state.timer_res !== undefined && !final_results_clicked && !game_state.question_results}
+	{#if game_state.timer_res !== undefined && !final_results_clicked && !game_state.question_results && game_state.quiz_data}
 		<!-- Question is shown -->
 		{#if game_state.quiz_data.questions[game_state.selected_question].type === QuizQuestionType.SLIDE}
 			{#await import('$lib/play/admin/slide.svelte')}
@@ -157,12 +159,13 @@ SPDX-License-Identifier: MPL-2.0
 		{/if}
 	{/if}
 	<br />
-	{#if game_state.timer_res === '0' && JSON.stringify(game_state.final_results) === JSON.stringify( [null] ) && game_state.quiz_data.questions[game_state.selected_question].type !== QuizQuestionType.SLIDE && game_state.question_results !== null && game_state.quiz_data.questions[game_state.selected_question]?.hide_results !== true}
+	{#if game_state.quiz_data && game_state.timer_res === '0' && JSON.stringify(game_state.final_results) === JSON.stringify( [null] ) && game_state.quiz_data.questions[game_state.selected_question].type !== QuizQuestionType.SLIDE && game_state.question_results !== null && game_state.quiz_data.questions[game_state.selected_question]?.hide_results !== true}
+		{@const question = game_state.quiz_data.questions[game_state.selected_question]}
 		{@const translations = (() => {
 			if (!game_state.quiz_data.translations) {
 				return undefined;
 			}
-			const questionTranslations: { [lng: string]: Question } = {};
+			const questionTranslations: { [lng: string]: QuestionType } = {};
 			for (const lng in game_state.quiz_data.translations) {
 				questionTranslations[lng] =
 					game_state.quiz_data.translations[lng][game_state.selected_question];
@@ -175,16 +178,15 @@ SPDX-License-Identifier: MPL-2.0
 					<h1 class="text-3xl">{$t('admin_page.no_answers')}</h1>
 				</div>
 			{/if}
-		{:else if game_state.quiz_data.questions[game_state.selected_question].type === QuizQuestionType.VOTING}
+		{:else if question.type === QuizQuestionType.VOTING}
 			{#await import('$lib/play/admin/voting_results.svelte')}
 				<Spinner />
 			{:then c}
 				<c.default
 					data={game_state.question_results}
-					question={game_state.quiz_data.questions[game_state.selected_question]}
+					{question}
 					{selected_language}
 					{translations}
-					{username_avatar_map}
 				/>
 			{/await}
 		{:else}
@@ -203,7 +205,7 @@ SPDX-License-Identifier: MPL-2.0
 		{/if}
 	{/if}
 	<br />
-	{#if game_state.selected_question === -1}
+	{#if game_state.selected_question === -1 && game_state.quiz_data}
 		<div class="flex flex-col justify-center w-screen h-full">
 			<h1 class="text-7xl text-center">{@html game_state.quiz_data.title}</h1>
 			<p class="text-3xl pt-8 text-center">{@html game_state.quiz_data.description}</p>

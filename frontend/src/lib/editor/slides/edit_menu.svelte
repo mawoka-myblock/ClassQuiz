@@ -16,7 +16,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	let { selected_el }: Props = $props();
 
-	let opened_dropdown = $state(null);
+	let opened_dropdown: string | null = $state(null);
 
 	let available_modifiers: Array<string> = $state([]);
 
@@ -38,7 +38,7 @@ SPDX-License-Identifier: MPL-2.0
 		}
 	};
 
-	run(() => {
+	$effect.pre(() => {
 		selected_el;
 		set_available_modifiers();
 	});
@@ -52,11 +52,12 @@ SPDX-License-Identifier: MPL-2.0
 	};
 
 	const change_color = (e: Event) => {
-		if (available_modifiers.includes('text_color')) {
+		if (!e.target) return;
+		if (selected_el && available_modifiers.includes('text_color')) {
 			selected_el.updateText({
 				fill: e.target.value
 			});
-		} else if (available_modifiers.includes('fill_color')) {
+		} else if (selected_el && available_modifiers.includes('fill_color')) {
 			selected_el.update({ fill: e.target.value });
 		}
 		opened_dropdown = null;
@@ -68,7 +69,7 @@ SPDX-License-Identifier: MPL-2.0
 		});
 	};
 
-	run(() => {
+	$effect.pre(() => {
 		if (!selected_el) {
 			opened_dropdown = null;
 		}

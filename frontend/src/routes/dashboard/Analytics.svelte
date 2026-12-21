@@ -31,6 +31,7 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 {#if quiz}
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
 	<div
 		class="fixed w-full h-full top-0 flex bg-black/50 z-50 overflow-scroll"
 		onclick={on_parent_click}

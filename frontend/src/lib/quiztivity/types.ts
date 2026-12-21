@@ -4,8 +4,6 @@
 
 export enum QuizTivityTypes {
 	// eslint-disable-next-line no-unused-vars
-	SLIDE = 'SLIDE',
-	// eslint-disable-next-line no-unused-vars
 	PDF = 'PDF',
 	// eslint-disable-next-line no-unused-vars
 	MEMORY = 'MEMORY',
@@ -43,12 +41,32 @@ export interface Abcd {
 	answers: AbcdAnswer[];
 }
 
-export interface QuizTivityPage {
+interface BaseQuiztivityPage {
 	title?: string;
-	type: QuizTivityTypes;
-	data: Pdf | Memory | Markdown;
 	id?: string;
 }
+
+interface PdfPage extends BaseQuiztivityPage {
+	type: QuizTivityTypes.PDF;
+	data: Pdf;
+}
+
+interface MemoryPage extends BaseQuiztivityPage {
+	type: QuizTivityTypes.MEMORY;
+	data: Memory;
+}
+
+interface MarkdownPage extends BaseQuiztivityPage {
+	type: QuizTivityTypes.MARKDOWN;
+	data: Markdown;
+}
+
+interface AbcdPage extends BaseQuiztivityPage {
+	type: QuizTivityTypes.ABCD;
+	data: Abcd;
+}
+
+export type QuizTivityPage = PdfPage | MemoryPage | MarkdownPage | AbcdPage;
 
 export interface Data {
 	id?: string;

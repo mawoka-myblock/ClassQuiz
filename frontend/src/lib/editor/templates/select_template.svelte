@@ -39,6 +39,7 @@ SPDX-License-Identifier: MPL-2.0
 				continue;
 			}
 			for (let i = 0; i < q.answers.length; i++) {
+				if (!('color' in q.answers[i])) continue;
 				q.answers[i].color = templ.template.answer_colors[i] ?? DEFAULT_COLORS[i];
 			}
 		}

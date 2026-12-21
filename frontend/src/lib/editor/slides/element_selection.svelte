@@ -12,7 +12,7 @@ SPDX-License-Identifier: MPL-2.0
 
 	const { t } = getLocalization();
 	let { selected_element = $bindable() } = $props();
-	const keybinding_list = {
+	const keybinding_list: Record<string, ElementTypes> = {
 		t: ElementTypes.Text,
 		h: ElementTypes.Headline,
 		r: ElementTypes.Rectangle,
@@ -79,6 +79,7 @@ SPDX-License-Identifier: MPL-2.0
 >
 	<ul>
 		{#each element_list as el}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_no_static_element_interactions -->
 			<li
 				class="flex flex-row mt-4 w-full bg-gray-200 shadow-xl rounded-lg p-2 hover:bg-gray-300 hover:shadow-2xl hover:cursor-pointer transition dark:bg-gray-800"
 				onclick={() => {

@@ -5,8 +5,6 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import { run } from 'svelte/legacy';
-
 	import type { EditorData, PublicQuizTemplate, Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import RangeEditor from '$lib/editor/RangeSelectorEditorPart.svelte';
@@ -35,7 +33,7 @@ SPDX-License-Identifier: MPL-2.0
 		edit_id: string;
 		editing_language: string;
 		base_questions: Question[];
-		template?: PublicQuizTemplate
+		template?: PublicQuizTemplate;
 	}
 
 	let {
@@ -52,7 +50,8 @@ SPDX-License-Identifier: MPL-2.0
 	let uppyOpen = $state(false);
 	let unique = $state({});
 
-	const editing_variant = $derived( // returns translated or non translated question
+	const editing_variant = $derived(
+		// returns translated or non translated question
 		editing_language !== '' &&
 			editing_language !== data.default_language &&
 			data.translations != null
@@ -90,24 +89,23 @@ SPDX-License-Identifier: MPL-2.0
 	const set_unique = () => {
 		unique = {};
 	};
-	run(() => {
+	$effect.pre(() => {
 		correctTimeInput(base_questions[selected_question]?.time);
 	});
-	run(() => {
+	$effect.pre(() => {
 		selected_question;
 		set_unique();
 	});
 	let image_url = $state('');
 
 	const update_image_url = () => {
-		image_url = base_questions[selected_question]?.image;
+		image_url = base_questions[selected_question]?.image ?? '';
 	};
-	run(() => {
+	$effect.pre(() => {
 		update_image_url();
 		selected_question;
 		base_questions;
 	});
-
 
 	let base_data: EditorData = $state(data);
 	$effect.pre(() => {
@@ -122,7 +120,6 @@ SPDX-License-Identifier: MPL-2.0
 		ORDER: $t('words.order'),
 		CHECK: $t('words.check_choice')
 	};
-
 </script>
 
 <div class="w-full max-h-full pb-10 px-10 h-full">
@@ -252,7 +249,7 @@ SPDX-License-Identifier: MPL-2.0
 									/>
 								</svg>
 							</button>
-							<MediaComponent bind:src={image_url} />
+							<MediaComponent src={image_url} />
 						</div>
 					</div>
 				{:else}
@@ -261,9 +258,8 @@ SPDX-License-Identifier: MPL-2.0
 					{:then c}
 						<c.default
 							bind:modalOpen={uppyOpen}
-							bind:edit_id
-							bind:data={base_data}
-							bind:selected_question
+							data={base_data}
+							{selected_question}
 							video_upload={true}
 						/>
 					{/await}
@@ -320,22 +316,21 @@ SPDX-License-Identifier: MPL-2.0
 						{:then c}
 							<c.default
 								bind:data
-								bind:selected_question
+								{selected_question}
 								{template}
 								check_choice={type === QuizQuestionType.CHECK}
 								structure_locked={editing_variant !== undefined}
 							/>
 						{/await}
 					{:else if type === QuizQuestionType.RANGE}
-						<RangeEditor bind:selected_question bind:data />
+						<RangeEditor {selected_question} bind:data />
 					{:else if type === QuizQuestionType.VOTING}
 						{#await import('$lib/editor/VotingEditorPart.svelte')}
 							<Spinner my_20={false} />
 						{:then c}
 							<c.default
 								bind:data
-								bind:selected_question
-								{template}
+								{selected_question}
 								structure_locked={editing_variant !== undefined}
 							/>
 						{/await}
@@ -345,7 +340,7 @@ SPDX-License-Identifier: MPL-2.0
 						{:then c}
 							<c.default
 								bind:data
-								bind:selected_question
+								{selected_question}
 								structure_locked={editing_variant !== undefined}
 							/>
 						{/await}
@@ -355,7 +350,7 @@ SPDX-License-Identifier: MPL-2.0
 						{:then c}
 							<c.default
 								bind:data
-								bind:selected_question
+								{selected_question}
 								structure_locked={editing_variant !== undefined}
 							/>
 						{/await}

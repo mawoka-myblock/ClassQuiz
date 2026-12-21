@@ -71,7 +71,7 @@ SPDX-License-Identifier: MPL-2.0
 		{/if}
 	</div>
 </div>
-{#if quiz_data.questions[selected_question].image !== null}
+{#if quiz_data.questions[selected_question].image}
 	<div class="flex w-full">
 		<MediaComponent
 			src={quiz_data.questions[selected_question].image}
@@ -86,7 +86,8 @@ SPDX-License-Identifier: MPL-2.0
 			<div
 				class="rounded-lg h-fit flex border-2 border-black"
 				style="background-color: {answer.color ?? default_colors[i]};"
-				class:opacity-50={!answer.right &&
+				class:opacity-50={'right' in answer &&
+					!answer.right &&
 					timer_res === '0' &&
 					quiz_data.questions[selected_question].type === QuizQuestionType.ABCD}
 			>
@@ -99,8 +100,8 @@ SPDX-License-Identifier: MPL-2.0
 				<span
 					class="text-center text-2xl px-2 py-4 w-full"
 					style="color: {get_foreground_color(answer.color ?? default_colors[i])}"
-					>{quiz_data.translations?.[selected_language ?? 'unknown']?.[selected_question].answers[i]
-							.answer ?? answer.answer}</span
+					>{quiz_data.translations?.[selected_language ?? 'unknown']?.[selected_question]
+						.answers[i].answer ?? answer.answer}</span
 				>
 				<span class="pl-4 w-10"></span>
 			</div>

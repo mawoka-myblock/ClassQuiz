@@ -5,12 +5,12 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import type { Question } from '$lib/quiz_types';
+	import type { ABCDQuestion, VotingQuestion, TextQuestion, Question } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
 
 	interface Props {
 		data: any;
-		question: Question;
+		question: ABCDQuestion | VotingQuestion | TextQuestion;
 		selected_language?: string;
 		translations?: { [lng: string]: Question };
 	}
@@ -18,16 +18,18 @@ SPDX-License-Identifier: MPL-2.0
 	let { data, question, selected_language, translations }: Props = $props();
 
 	let quiz_answers = [];
-	let quiz_colors = [];
-	let answer_correct: boolean[] = [];
+	let quiz_colors: (string | undefined)[] = [];
+	let answer_correct: boolean[] = $state([]);
 
 	for (const i of question.answers) {
 		quiz_answers.push(i.answer);
-		quiz_colors.push(i.color);
-		answer_correct.push(i.right);
+		quiz_colors.push('color' in i ? i.color : undefined);
+		if ('right' in i) {
+			answer_correct.push(i.right);
+		}
 	}
 
-	let sorted_data = $state({});
+	let sorted_data: { [answer: string]: number } = $state({});
 	for (const i of quiz_answers) {
 		sorted_data[i] = 0;
 	}
@@ -35,7 +37,7 @@ SPDX-License-Identifier: MPL-2.0
 		sorted_data[i.answer] += 1;
 	}
 
-	$inspect(translations, selected_language)
+	$inspect(translations, selected_language);
 </script>
 
 <div class="flex justify-center w-full">

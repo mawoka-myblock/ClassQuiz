@@ -34,7 +34,6 @@ SPDX-License-Identifier: MPL-2.0
 	<a
 		{href}
 		{target}
-		{disabled}
 		{onmousedown}
 		class:opacity-50={disabled}
 		class:cursor-not-allowed={disabled}

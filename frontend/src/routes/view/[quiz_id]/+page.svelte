@@ -49,9 +49,9 @@ SPDX-License-Identifier: MPL-2.0
 	let { data } = $props();
 	let { quiz, logged_in }: { quiz: PublicQuiz; logged_in: boolean } = $state(data);
 
-	const available_languages = quiz.meta_translations
-		? Object.keys(quiz.meta_translations)
-		: undefined;
+	const available_languages = $derived(
+		quiz.meta_translations ? Object.keys(quiz.meta_translations) : undefined
+	);
 </script>
 
 <svelte:head>

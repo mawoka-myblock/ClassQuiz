@@ -7,7 +7,7 @@ SPDX-License-Identifier: MPL-2.0
 <script lang="ts">
 	import { run } from 'svelte/legacy';
 
-	import type { EditorData } from '../quiz_types';
+	import { QuizQuestionType, type EditorData } from '../quiz_types';
 	import Spinner from '../Spinner.svelte';
 
 	interface Props {
@@ -17,38 +17,43 @@ SPDX-License-Identifier: MPL-2.0
 
 	let { selected_question, data = $bindable() }: Props = $props();
 
-	let question = data.questions[selected_question];
-	if (question.answers.max === undefined || question.answers.min_correct === undefined) {
-		question.answers = {
-			max: 10,
-			min: 0,
-			max_correct: 7,
-			min_correct: 3
-		};
-	}
+	let question = $derived(data.questions[selected_question]);
+	$effect(() => {
+		if (
+			question.type !== QuizQuestionType.RANGE ||
+			question.answers.max === undefined ||
+			question.answers.min_correct === undefined
+		) {
+			question.answers = {
+				max: 10,
+				min: 0,
+				max_correct: 7,
+				min_correct: 3
+			};
+		}
+	});
 
-	let answer = question.answers;
-	let range_arr = $state([answer.min_correct, answer.max_correct]);
-	run(() => {
+	let range_arr = $state([question.answers.min_correct, question.answers.max_correct]);
+	$effect.pre(() => {
 		data.questions[selected_question].answers.min_correct = range_arr[0];
 	});
-	run(() => {
+	$effect.pre(() => {
 		data.questions[selected_question].answers.max_correct = range_arr[1];
 	});
-	run(() => {
+	$effect.pre(() => {
 		data.questions[selected_question].answers.min =
 			data.questions[selected_question].answers.min === null
 				? 0
 				: data.questions[selected_question].answers.min;
 	});
-	run(() => {
+	$effect.pre(() => {
 		data.questions[selected_question].answers.max =
 			data.questions[selected_question].answers.max === null
 				? 0
 				: data.questions[selected_question].answers.max;
 	});
 
-	function sleep(ms) {
+	function sleep(ms: number) {
 		return new Promise((resolve) => setTimeout(resolve, ms));
 	}
 </script>

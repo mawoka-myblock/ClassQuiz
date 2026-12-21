@@ -42,8 +42,8 @@ SPDX-License-Identifier: MPL-2.0
 
 	// let data_by_username = {};
 
-	const group_username_by_score = (new_d: any[]): object => {
-		let ret_data = {};
+	const group_username_by_score = (new_d: any[]): { [username: string]: number } => {
+		let ret_data: { [username: string]: number } = {};
 		for (const i of new_data) {
 			ret_data[i.username] = i.score;
 		}
@@ -148,7 +148,7 @@ SPDX-License-Identifier: MPL-2.0
 			</table>
 		</div>
 	</div>
-	{#if [QuizQuestionType.ABCD, QuizQuestionType.VOTING, QuizQuestionType.TEXT].includes(question.type)}
+	{#if question.type === QuizQuestionType.ABCD || question.type === QuizQuestionType.VOTING || question.type === QuizQuestionType.TEXT}
 		<div class="mt-12">
 			<VotingResults data={new_data} {question} {selected_language} {translations} />
 		</div>

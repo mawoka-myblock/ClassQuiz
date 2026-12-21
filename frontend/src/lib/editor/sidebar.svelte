@@ -33,7 +33,7 @@ SPDX-License-Identifier: MPL-2.0
 		placement: 'right'
 	});
 	let arr_of_cards = $state(Array(data.questions.length));
-	let propertyCard = $state();
+	let propertyCard: HTMLDivElement | undefined = $state();
 	let add_new_question_popup_open = $state(false);
 
 	const empy_slide: Question = {
@@ -57,7 +57,7 @@ SPDX-License-Identifier: MPL-2.0
 			return;
 		}
 		selected_question = index;
-		if (index === -1) {
+		if (index === -1 && propertyCard) {
 			propertyCard.scrollIntoView({
 				behavior: 'smooth'
 			});
@@ -85,6 +85,7 @@ SPDX-License-Identifier: MPL-2.0
 		</div>
 	</div>
 	<div class="border-r-2 pt-6 px-6 overflow-scroll h-full">
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_no_static_element_interactions -->
 		<div
 			bind:this={propertyCard}
 			class="bg-white shadow-smrounded-lg h-40 p-2 mb-6 hover:cursor-pointer drop-shadow-2xl border border-gray-500 dark:bg-gray-600 transition"
@@ -100,7 +101,6 @@ SPDX-License-Identifier: MPL-2.0
 				class:border-2={!reach(dataSchema, 'title').isValidSync(data.title)}
 			>
 				<p
-					type="text"
 					class="whitespace-nowrap truncate text-center w-full bg-transparent rounded-sm dark:text-white"
 					class:dark:text-black={selected_question === -1}
 				>
@@ -173,6 +173,7 @@ SPDX-License-Identifier: MPL-2.0
 			</div>
 		</div>
 		{#each data.questions as question, index}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_no_static_element_interactions -->
 			<div
 				class="bg-white shadow-smrounded-lg h-40 p-2 mb-6 hover:cursor-pointer drop-shadow-2xl border border-gray-500 dark:bg-gray-600 transition relative"
 				class:bg-green-300={index === selected_question}
@@ -191,6 +192,7 @@ SPDX-License-Identifier: MPL-2.0
 						<div
 							class="h-full"
 							role="button"
+							tabindex="-1"
 							aria-label="Move card up"
 							class:opacity-50={index === 0}
 							class:pointer-events-none={index === 0}
@@ -220,6 +222,7 @@ SPDX-License-Identifier: MPL-2.0
 						<div
 							class="h-full"
 							role="button"
+							tabindex="-1"
 							aria-label="Move card down"
 							class:opacity-50={index + 1 === data.questions.length}
 							class:pointer-events-none={index + 1 === data.questions.length}
@@ -252,6 +255,7 @@ SPDX-License-Identifier: MPL-2.0
 				<button
 					class="rounded-full absolute -top-3 -right-3 opacity-70 hover:opacity-100 transition"
 					type="button"
+					aria-label="Delete question"
 					onclick={() => {
 						if (confirm('Do you really want to delete this Question?')) {
 							selected_question = -1;

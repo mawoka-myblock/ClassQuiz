@@ -178,6 +178,7 @@ SPDX-License-Identifier: MPL-2.0
 		<div class="flex flex-col pl-2 rounded-t-lg z-40 pt-2">
 			<button
 				class="mr-auto"
+				aria-label="Toggle settings"
 				onclick={() => {
 					settings_menu_open = !settings_menu_open;
 				}}
@@ -212,7 +213,7 @@ SPDX-License-Identifier: MPL-2.0
 			{/if}
 		</div>
 		<div class="col-start-2 col-end-6 transition bg-transparent pt-2">
-			<EditMenu bind:selected_el />
+			<EditMenu {selected_el} />
 		</div>
 
 		<div class="flex flex-col pr-2 rounded-t-lg z-40 pt-2">
@@ -222,6 +223,7 @@ SPDX-License-Identifier: MPL-2.0
 					selected_element = selected_element === null ? undefined : null;
 				}}
 				type="button"
+				aria-label="Delete element"
 				class:add-button={selected_element === null}
 			>
 				<svg

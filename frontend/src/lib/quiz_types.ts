@@ -172,13 +172,17 @@ export type Question =
 	| CheckQuestion
 	| SlideQuestion;
 
+export type QuestionWithoutSlide =
+	| ABCDQuestion
+	| RangeQuestion
+	| VotingQuestion
+	| TextQuestion
+	| OrderQuestion
+	| CheckQuestion
+	| SlideQuestion;
+
 export type Answers =
-	| Answer[]
-	| RangeQuizAnswer
-	| VotingAnswer[]
-	| string
-	| TextQuizAnswer[]
-	| OrderQuizAnswer[];
+	Answer[] | RangeQuizAnswer | VotingAnswer[] | string | TextQuizAnswer[] | OrderQuizAnswer[];
 
 export interface Answer {
 	right: boolean;

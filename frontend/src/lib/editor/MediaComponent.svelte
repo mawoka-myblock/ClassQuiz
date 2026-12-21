@@ -26,8 +26,8 @@ SPDX-License-Identifier: MPL-2.0
 	}: Props = $props();
 	let type: 'img' | 'video' | undefined = $state(undefined);
 
-	let img_data = $state();
-	let thumbhash_data: string = $state();
+	let img_data: undefined | { data: string; alt_text: string } = $state();
+	let thumbhash_data: string | undefined = $state();
 
 	function base64ToBytes(base64: string): Uint8Array {
 		const binString = atob(base64);
@@ -39,16 +39,20 @@ SPDX-License-Identifier: MPL-2.0
 			return;
 		}
 		const res = await fetch(`/api/v1/storage/info/${src}`);
-		const fileType = res.headers.get('Content-Type');
+		const fileType = res.headers.get('Content-Type') ?? 'NONE';
 		if (fileType.includes('video')) {
 			type = 'video';
 		} else {
 			type = 'img';
-			thumbhash_data = thumbHashToDataURL(base64ToBytes(res.headers.get('x-thumbhash')));
+			thumbhash_data = thumbHashToDataURL(
+				base64ToBytes(res.headers.get('x-thumbhash') ?? '')
+			);
 			const data = await fetch(`/api/v1/storage/download/${src}`);
 			img_data = {
 				data: URL.createObjectURL(await data.blob()),
-				alt_text: new TextDecoder().decode(base64ToBytes(res.headers.get('X-Alt-Text')))
+				alt_text: new TextDecoder().decode(
+					base64ToBytes(res.headers.get('X-Alt-Text') ?? '')
+				)
 			};
 			thumbhash_data = undefined;
 		}
@@ -66,9 +70,13 @@ SPDX-License-Identifier: MPL-2.0
 </script>
 
 {#await media}
-	<img src={thumbhash_data} class={`${css_classes} ${added_thumbhash_classes}`} />
+	<img
+		src={thumbhash_data}
+		class={`${css_classes} ${added_thumbhash_classes}`}
+		alt="Media placeholder blur"
+	/>
 {:then data}
-	{#if type === 'img'}
+	{#if type === 'img' && img_data}
 		<img
 			in:fade|global={{ duration: 300 }}
 			src={img_data.data}
@@ -94,7 +102,7 @@ SPDX-License-Identifier: MPL-2.0
 	{/if}
 {/await}
 
-{#if fullscreen_open}
+{#if fullscreen_open && img_data}
 	<div
 		class="fixed top-0 left-0 z-50 w-screen h-screen bg-black/50 fle p-2"
 		transition:fade|global={{ duration: 80 }}

@@ -5,12 +5,11 @@ SPDX-License-Identifier: MPL-2.0
 -->
 
 <script lang="ts">
-	import type { Answers, Question } from '$lib/quiz_types';
+	import type { Answers, Question, QuestionWithoutSlide } from '$lib/quiz_types';
 	import { QuizQuestionType } from '$lib/quiz_types';
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { getLocalization } from '$lib/i18n';
-
 
 	interface Props {
 		questions: Question[];
@@ -18,7 +17,11 @@ SPDX-License-Identifier: MPL-2.0
 		selected_question: number;
 	}
 
-	let { questions = $bindable(), open = $bindable(), selected_question = $bindable() }: Props = $props();
+	let {
+		questions = $bindable(),
+		open = $bindable(),
+		selected_question = $bindable()
+	}: Props = $props();
 
 	const { t } = getLocalization();
 	onMount(() => {
@@ -85,7 +88,7 @@ SPDX-License-Identifier: MPL-2.0
 	];
 
 	const add_question = (index: number) => {
-		const empty_question: Question = {
+		const empty_question: QuestionWithoutSlide = {
 			type: question_types[index].type,
 			time: '20',
 			question: '',
@@ -99,6 +102,7 @@ SPDX-License-Identifier: MPL-2.0
 	};
 </script>
 
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_no_static_element_interactions -->
 <div
 	class="fixed top-0 left-0 w-screen h-screen flex bg-black/50 z-50"
 	onclick={on_parent_click}

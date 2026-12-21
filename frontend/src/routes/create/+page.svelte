@@ -27,7 +27,7 @@ SPDX-License-Identifier: MPL-2.0
 		open: false
 	};
 
-	let data: Data = $state();
+	let data: Data | undefined = $state();
 	let quiz_id = $state(null);
 	onMount(() => {
 		const from_localstorage = localStorage.getItem('create_game');
@@ -38,14 +38,7 @@ SPDX-License-Identifier: MPL-2.0
 				description: '',
 				public: false,
 				title,
-				questions: [
-					/*					{
-						type: QuizQuestionType.ABCD,
-						question: '',
-						time: '20',
-						answers: [{ right: false, answer: '' }]
-					}*/
-				]
+				questions: []
 			};
 		} else {
 			data = JSON.parse(from_localstorage);
@@ -58,7 +51,7 @@ SPDX-License-Identifier: MPL-2.0
 </svelte:head>
 
 {#if data !== undefined}
-	<Editor bind:data bind:quiz_id />
+	<Editor bind:data {quiz_id} />
 {/if}
 
 <div
