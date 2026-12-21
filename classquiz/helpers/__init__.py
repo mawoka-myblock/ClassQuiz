@@ -241,6 +241,16 @@ async def handle_import_from_excel(data: BinaryIO, user: User) -> Quiz:
     return quiz
 
 
+MEILISEARCH_SORTABLE_ATTRIBUTES = ["created_at"]
+
+
+def meilisearch_apply_settings() -> Any:
+    """Sets the settings the search needs on the index. Meilisearch runs this as a task in the background."""
+    return meilisearch.index(settings.meilisearch_index).update_settings(
+        {"sortableAttributes": MEILISEARCH_SORTABLE_ATTRIBUTES}
+    )
+
+
 async def meilisearch_init():
     classquiz_index_found = False
     try:
@@ -272,7 +282,7 @@ async def meilisearch_init():
             meili_data.append(await get_meili_data(quiz))
         meilisearch.index(settings.meilisearch_index).add_documents(meili_data)
     # --- END ---
-    meilisearch.index(settings.meilisearch_index).update_settings({"sortableAttributes": ["created_at"]})
+    meilisearch_apply_settings()
     LOGGER.info("Finished MeiliSearch synchronisation")
 
 
