@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     pixabay_api_key: str | None = None
     mods: list[str] = []
     registration_disabled: bool = False
+    # Only for the test suite: adds a route that returns whole user records, secrets included.
+    enable_testing_routes: bool = False
 
     # storage_backend
     storage_backend: str  # either "local" or "s3"
