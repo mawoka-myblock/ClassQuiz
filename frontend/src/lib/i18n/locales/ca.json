@@ -102,7 +102,9 @@
         "game_pin": "PIN de la partida",
         "player": "Jugador",
         "leave_game": "Deixar el joc",
-        "stay": "Queda't"
+        "stay": "Queda't",
+        "template": "Plantilla",
+        "template_plural": "Plantilles"
     },
     "login_page": {
         "already_have_account": "No teniu cap compte?",
@@ -260,7 +262,17 @@
         "remove_language": "Eliminar idioma",
         "translations_disable_warning": "Desactivar les traduccions eliminarà totes les traduccions existents. Segur?",
         "translations_copy_hint": "Els nous idiomes comencen amb una còpia del títol, descripció i preguntes originals.",
-        "default_language_conflict": "Aquest idioma conté contingut traduït. Establir-lo com a idioma per defecte ho eliminarà. Vols continuar?"
+        "default_language_conflict": "Aquest idioma conté contingut traduït. Establir-lo com a idioma per defecte ho eliminarà. Vols continuar?",
+        "updated_successfully": "S'ha actualitzat correctament!",
+        "current_template": "Plantilla actual: {{title}}",
+        "select_template": "Escull una plantilla",
+        "no_templates_yet": "Encara no hi ha cap plantilla",
+        "no_templates_note": "Desa el disseny actual amb \"Desa com a plantilla\" per a reutilitzar-lo.",
+        "add_new_template": "Afegeix una nova plantilla",
+        "saved_successfully": "S'ha desat correctament!",
+        "save_as_template": "Desa com a plantilla",
+        "template_save_note": "La plantilla només es pot desar quan has definit almenys una pregunta amb 4 respostes i colors.",
+        "template_save_note_okay": "Desa la plantilla"
     },
     "import_page": {
         "need_help": "Us cal ajuda?",
