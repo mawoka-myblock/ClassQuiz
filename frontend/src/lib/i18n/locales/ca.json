@@ -310,7 +310,8 @@
         "last_seen": "Última consulta",
         "change_avatar": "Canvi d'avatar",
         "security_settings": "Paràmetres de seguretat",
-        "add_api_key": "Afegir clau API"
+        "add_api_key": "Afegir clau API",
+        "close_account": "Suprimeix el teu compte"
     },
     "explore_page": {
         "made_by": "Fet per",
@@ -470,7 +471,14 @@
         "old_school_mode": "De la vella escola",
         "start_game": "Comença el joc",
         "captcha_message": "Si s'activa, el ReCaptcha de Google es carregarà al navegador dels jugadors. Activa'l només si realment ho necessites, perquè cal el consentiment de CADA UN dels jugadors per carregar el captcha.",
-        "normal_mode_description": "La pregunta i resposta només es mostrarà a la pantalla de l'administrador. Els jugadors només tindran botons de colors amb símbols que coincidiran amb els que hi hagi a la pantalla de l'administrador."
+        "normal_mode_description": "La pregunta i resposta només es mostrarà a la pantalla de l'administrador. Els jugadors només tindran botons de colors amb símbols que coincidiran amb els que hi hagi a la pantalla de l'administrador.",
+        "cqc_description": "Els ClassQuizControllers són petits dispositius físics per jugar a ClassQuiz. Clica per saber-ne més.",
+        "randomize_answers": "Aleatoritza les respostes",
+        "allow_avatars": "Permet els avatars",
+        "captcha_enabled": "Captcha activats",
+        "captcha_disabled": "Captcha desactivats",
+        "cqc_enabled": "Els ClassQuizControllers estan activats",
+        "cqc_disabled": "Els ClassQuizControllers estan desactivats"
     },
     "video_uploader": {
         "time_remaining": "Temps restant",
