@@ -33,10 +33,10 @@
         "download_quizzes": "Unduh Kuis",
         "dark_mode_content": "Salah satu fitur terpenting yang dapat dimiliki oleh sebuah situs web!",
         "community_driven_content": "ClassQuiz bergantung pada komunitasnya untuk pendanaan, pengujian ide, permintaan fitur, terjemahan, dan banyak lagi! Anda juga dapat menjadi bagian dari komunitas ClassQuiz!",
-        "quiz_results_downloadable_content": "Hasil kuis dapat dengan mudah diekspor ke lembar kerja Excel. (Tidak tahu kalau yang lain tidak bisa melakukan itu)",
+        "quiz_results_downloadable_content": "Hasil kuis dapat dengan mudah diekspor ke spreadsheet Excel (kami tidak tahu bahwa yang lain tidak bisa melakukannya), dan juga dapat disimpan serta dijelajahi nanti langsung di ClassQuiz.",
         "view_results": "Lihat hasil",
         "choose_answer_wisely": "Pilih jawaban Anda dengan bijak",
-        "self_hostable_content": "ClassQuiz dapat dengan mudah dihost sendiri, sehingga datanya sepenuhnya berada di bawah kendali Anda!",
+        "self_hostable_content": "ClassQuiz dapat dengan mudah di-host sendiri, sehingga data sepenuhnya berada di bawah kendali Anda! Cukup ikuti petunjuk di dokumentasi.",
         "german_server_content": "Server ClassQuiz berlokasi di Jerman dan di-host oleh netcup.",
         "get_ranking_and_winners": "Dapatkan peringkat dan lihat siapa yang menang",
         "list_winners": "Daftar pemenang",
@@ -44,14 +44,16 @@
         "why_classquiz": "Mengapa ClassQuiz?",
         "community_driven": "Digerakkan oleh Komunitas",
         "play_quiz": "2. Mainkan kuis",
-        "completely_free_content": "ClassQuiz sepenuhnya gratis (untuk pengguna), tanpa paket berbayar atau pengalihan mengganggu ke halaman peningkatan. Donasi sangat dihargai.",
-        "user_friendly_content": "ClassQuiz bertujuan untuk menjadi sederhana, sehingga dapat digunakan oleh semua orang.",
-        "no_tracking_content": "Yang lain melacak Anda dan mengirimkan informasi tersebut ke pihak ketiga, tetapi ClassQuiz tidak.",
-        "multilingual_content": "ClassQuiz tersedia dalam bahasa Inggris, Prancis, Jerman, Italia, Norwegia Bokmål, Turki, dan sebagian dalam Bahasa Indonesia serta Katalan.",
-        "download_quizzes_content": "Kuis dapat diunduh sebagai satu berkas dan diimpor kapan saja. Ini juga memungkinkan Anda memindahkan kuis ke instance ClassQuiz lainnya.",
+        "completely_free_content": "ClassQuiz sepenuhnya gratis (bagi pengguna), tanpa paket berbayar atau pengalihan mengganggu ke halaman upgrade. Donasi sangat kami hargai. Setiap orang berhak mendidik dengan baik tanpa harus membayar. Setiap orang berhak mendapatkan alat untuk mendidik dengan lebih baik. Pendidikan adalah masa depan.",
+        "user_friendly_content": "ClassQuiz bertujuan untuk tetap sederhana agar dapat digunakan oleh siapa saja. Pendidikan seharusnya menyenangkan, bukan berantakan.",
+        "no_tracking_content": "Pihak lain melacak Anda dan mengirimkan info tersebut ke pihak ketiga, tetapi ClassQuiz tidak. Semua data tetap berada di server ini.",
+        "multilingual_content": "ClassQuiz tersedia dalam bahasa Inggris, Prancis, Jerman, Italia, Norwegia Bokmål, Turki, dan banyak bahasa lainnya berkat komunitas yang luar biasa!",
+        "download_quizzes_content": "Kuis dapat diunduh sebagai satu file dan diimpor kapan saja. Hal ini juga memungkinkan Anda memindahkan kuis ke instance ClassQuiz lain tanpa vendor lock-in. Kuis Anda adalah milik Anda. Titik.",
         "no_player_limit": "Tanpa batas pemain",
         "no_player_limit_content": "ClassQuiz tidak memiliki batas pemain buatan. Secara teori, 1000+ pemain dapat memainkan kuis yang sama, dan telah diuji hingga 300 pemain per kuis.",
-        "import_quiz_from_kahoot_and_edit": "Impor kuis dari Kahoot! dan edit dalam ClassQuiz"
+        "import_quiz_from_kahoot_and_edit": "Impor kuis dari Kahoot! dan edit dalam ClassQuiz",
+        "translations": "Terjemahkan kuis Anda ke berbagai bahasa",
+        "translations_content": "Anda dapat menerjemahkan kuis ke berbagai bahasa agar audiens internasional dapat menikmati kuis yang sama dengan pertanyaan dan jawaban dalam bahasa yang paling nyaman bagi mereka."
     },
     "overview_page": {
         "question_count": "Jumlah pertanyaan",
@@ -200,7 +202,11 @@
         "quiz": "Kuis",
         "range": "Rentang",
         "game_pin": "PIN Permainan",
-        "player": "Pemain"
+        "player": "Pemain",
+        "leave_game": "Tinggalkan permainan",
+        "stay": "Tetap di sini",
+        "template": "Templat",
+        "template_plural": "Templat"
     },
     "editor": {
         "right_or_true?": "Benar?",
@@ -228,12 +234,35 @@
         "bg_image": "Gambar latar belakang",
         "no_title": "Tidak ada judul...",
         "need_more_help": "Butuh bantuan lebih lanjut?",
-        "visit_docs": "Kunjungi dokumennya.",
+        "visit_docs": "Kunjungi dokumentasi",
         "enter_answer": "Masukkan jawaban",
         "enable_reorder": "Aktifkan mode urutkan ulang",
         "disable_reorder": "Nonaktifkan mode urutkan ulang",
         "advanced_settings": "Pengaturan Lanjutan",
-        "hide_question_results": "Sembunyikan hasil pertanyaan?"
+        "hide_question_results": "Sembunyikan hasil pertanyaan?",
+        "edit_language": "Bahasa yang akan diedit",
+        "not_translated": "Belum sepenuhnya diterjemahkan",
+        "structure_locked": "Jawaban hanya dapat ditambah, dihapus, atau diurutkan ulang dalam bahasa default",
+        "translations_title": "Terjemahan",
+        "translations_hint": "Tawarkan kuis ini dalam berbagai bahasa. Pemain memilih bahasa saat bergabung.",
+        "default_language": "Bahasa default",
+        "default_language_short": "default",
+        "default_language_not_set": "Belum diatur",
+        "default_language_conflict": "Bahasa ini saat ini memiliki konten terjemahan. Menjadikannya bahasa default akan menghapus konten tersebut. Lanjutkan?",
+        "add_language": "Tambah bahasa…",
+        "remove_language": "Hapus bahasa",
+        "translations_disable_warning": "Menonaktifkan terjemahan akan menghapus semua terjemahan yang ada. Lanjutkan?",
+        "translations_copy_hint": "Bahasa baru dimulai dengan salinan judul, deskripsi, dan pertanyaan asli.",
+        "current_template": "Templat saat ini: {{title}}",
+        "select_template": "Pilih templat",
+        "no_templates_yet": "Belum ada templat",
+        "no_templates_note": "Simpan desain Anda saat ini dengan \"Simpan sebagai templat\" untuk menggunakannya kembali di sini.",
+        "add_new_template": "Tambah templat baru",
+        "updated_successfully": "Berhasil diperbarui!",
+        "saved_successfully": "Berhasil disimpan!",
+        "save_as_template": "Simpan sebagai templat",
+        "template_save_note": "Templat hanya dapat disimpan jika Anda mengatur setidaknya satu pertanyaan dengan 4 jawaban dan warna.",
+        "template_save_note_okay": "Simpan templat"
     },
     "import_page": {
         "need_help": "Butuh bantuan?",
@@ -304,7 +333,9 @@
         "join_by_entering_code": "Bergabung dengan memasukkan kode berikut",
         "your_place": "Anda berada di tempat {{place}}!",
         "players_waiting": "{{count}} pemain sedang menunggu",
-        "players_waiting_plural": "{{count}} pemain sedang menunggu"
+        "players_waiting_plural": "{{count}} pemain sedang menunggu",
+        "host_left": "Host tampaknya telah meninggalkan permainan. Permainan akan dilanjutkan segera setelah host kembali.",
+        "leave_confirm": "Yakin ingin meninggalkan permainan?"
     },
     "file_dashboard": {
         "unset": "Belum diatur",
@@ -379,7 +410,7 @@
         "player_count": "Jumlah pemain",
         "date_played": "Tanggal Dimainkan",
         "general_overview": {
-            "sentence": "Kuis \"{{title}}\", yang dimainkan pada {{date}} memiliki {{player_count}} pemain dengan skor rata-rata {{average_score}}."
+            "sentence": "Kuis \"<b>{{title}}</b>\" yang dimainkan pada <b>{{date}}</b> diikuti oleh <b>{{player_count}}</b> pemain dengan skor rata-rata <b>{{average_score}}</b>."
         }
     },
     "security_settings": {
@@ -466,7 +497,8 @@
         "commandpalette_notice": "Tekan <kbd>Ctrl</kbd>+<kbd>k</kbd> atau <kbd>Meta</kbd>+<kbd>k</kbd> untuk membuka palet perintah",
         "views_n_plays": "Tayangan & Dimainkan",
         "search_for_own_quizzes": "Cari kuis Anda sendiri",
-        "info_analytics": "\"Dimainkan\" hanya menunjukkan seberapa sering kuis dimulai (termasuk Anda), sedangkan \"Tayangan\" menghitung seberapa sering halaman \"Lihat\" dikunjungi, sehingga juga menghitung bot (maaf untuk itu)."
+        "info_analytics": "\"Dimainkan\" hanya menunjukkan seberapa sering kuis dimulai (termasuk Anda), sedangkan \"Tayangan\" menghitung seberapa sering halaman \"Lihat\" dikunjungi, sehingga juga menghitung bot (maaf untuk itu).",
+        "create_quiz": "Buat kuis baru"
     },
     "navbar": {
         "donate": "Donasi"
