@@ -130,7 +130,7 @@ function match(event: KeyboardEvent, press: KeyBindingPress): boolean {
 		KEYBINDING_MODIFIER_KEYS.find(mod => {
 			return !press[0].includes(mod) && press[1] !== mod && getModifierState(event, mod)
 		})
-	)
+	);
 }
 
 /**
