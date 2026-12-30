@@ -102,7 +102,9 @@
         "game_pin": "PIN de la partida",
         "player": "Jugador",
         "leave_game": "Deixar el joc",
-        "stay": "Queda't"
+        "stay": "Queda't",
+        "template": "Plantilla",
+        "template_plural": "Plantilles"
     },
     "login_page": {
         "already_have_account": "No teniu cap compte?",
@@ -260,7 +262,17 @@
         "remove_language": "Eliminar idioma",
         "translations_disable_warning": "Desactivar les traduccions eliminarà totes les traduccions existents. Segur?",
         "translations_copy_hint": "Els nous idiomes comencen amb una còpia del títol, descripció i preguntes originals.",
-        "default_language_conflict": "Aquest idioma conté contingut traduït. Establir-lo com a idioma per defecte ho eliminarà. Vols continuar?"
+        "default_language_conflict": "Aquest idioma conté contingut traduït. Establir-lo com a idioma per defecte ho eliminarà. Vols continuar?",
+        "updated_successfully": "S'ha actualitzat correctament!",
+        "current_template": "Plantilla actual: {{title}}",
+        "select_template": "Escull una plantilla",
+        "no_templates_yet": "Encara no hi ha cap plantilla",
+        "no_templates_note": "Desa el disseny actual amb \"Desa com a plantilla\" per a reutilitzar-lo.",
+        "add_new_template": "Afegeix una nova plantilla",
+        "saved_successfully": "S'ha desat correctament!",
+        "save_as_template": "Desa com a plantilla",
+        "template_save_note": "La plantilla només es pot desar quan has definit almenys una pregunta amb 4 respostes i colors.",
+        "template_save_note_okay": "Desa la plantilla"
     },
     "import_page": {
         "need_help": "Us cal ajuda?",
@@ -298,7 +310,8 @@
         "last_seen": "Última consulta",
         "change_avatar": "Canvi d'avatar",
         "security_settings": "Paràmetres de seguretat",
-        "add_api_key": "Afegir clau API"
+        "add_api_key": "Afegir clau API",
+        "close_account": "Suprimeix el teu compte"
     },
     "explore_page": {
         "made_by": "Fet per",
@@ -458,7 +471,14 @@
         "old_school_mode": "De la vella escola",
         "start_game": "Comença el joc",
         "captcha_message": "Si s'activa, el ReCaptcha de Google es carregarà al navegador dels jugadors. Activa'l només si realment ho necessites, perquè cal el consentiment de CADA UN dels jugadors per carregar el captcha.",
-        "normal_mode_description": "La pregunta i resposta només es mostrarà a la pantalla de l'administrador. Els jugadors només tindran botons de colors amb símbols que coincidiran amb els que hi hagi a la pantalla de l'administrador."
+        "normal_mode_description": "La pregunta i resposta només es mostrarà a la pantalla de l'administrador. Els jugadors només tindran botons de colors amb símbols que coincidiran amb els que hi hagi a la pantalla de l'administrador.",
+        "cqc_description": "Els ClassQuizControllers són petits dispositius físics per jugar a ClassQuiz. Clica per saber-ne més.",
+        "randomize_answers": "Aleatoritza les respostes",
+        "allow_avatars": "Permet els avatars",
+        "captcha_enabled": "Captcha activats",
+        "captcha_disabled": "Captcha desactivats",
+        "cqc_enabled": "Els ClassQuizControllers estan activats",
+        "cqc_disabled": "Els ClassQuizControllers estan desactivats"
     },
     "video_uploader": {
         "time_remaining": "Temps restant",
